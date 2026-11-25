@@ -38,6 +38,7 @@ export type IngestPayload = z.infer<typeof IngestPayloadSchema>;
  */
 export const NormalizedLogSchema = z.object({
   id: z.string().uuid(),
+  event_id: z.string().max(64),
   timestamp: z.date(),
   ingested_at: z.date().default(() => new Date()),
   service_name: z.string().max(64),

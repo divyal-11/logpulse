@@ -10,6 +10,7 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 -- 2. Master Partitioned Table (Range Partitioned by timestamp)
 CREATE TABLE IF NOT EXISTS logs_normalized (
     id UUID NOT NULL DEFAULT gen_random_uuid(),
+    event_id VARCHAR(64) NOT NULL,
     timestamp TIMESTAMPTZ NOT NULL,
     ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     service_name VARCHAR(64) NOT NULL,
@@ -20,7 +21,8 @@ CREATE TABLE IF NOT EXISTS logs_normalized (
     message TEXT NOT NULL,              -- Sanitized / normalized message text
     attributes JSONB DEFAULT '{}'::jsonb, -- Key-value extracted variables (IP, user_id, status_code)
     raw TEXT NOT NULL,                  -- Lossless original log representation (SIH compliance)
-    PRIMARY KEY (id, timestamp)
+    PRIMARY KEY (id, timestamp),
+    CONSTRAINT uq_logs_event_timestamp UNIQUE (event_id, timestamp)
 ) PARTITION BY RANGE (timestamp);
 
 -- 3. Default Catch-All Partition (Prevents drops if timestamps fall outside pre-allocated windows)

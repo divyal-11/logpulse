@@ -7,7 +7,8 @@ import {
   jsonb,
   doublePrecision,
   index,
-  primaryKey
+  primaryKey,
+  uniqueIndex
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
@@ -19,6 +20,7 @@ export const logsNormalized = pgTable(
   'logs_normalized',
   {
     id: uuid('id').defaultRandom().notNull(),
+    eventId: varchar('event_id', { length: 64 }).notNull(),
     timestamp: timestamp('timestamp', { withTimezone: true, mode: 'date' }).notNull(),
     ingestedAt: timestamp('ingested_at', { withTimezone: true, mode: 'date' })
       .defaultNow()
@@ -34,6 +36,7 @@ export const logsNormalized = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.id, table.timestamp] }),
+    uniqueIndex('uq_logs_event_timestamp').on(table.eventId, table.timestamp),
     index('idx_logs_timestamp').on(table.timestamp.desc()),
     index('idx_logs_service_level').on(table.serviceName, table.level),
     index('idx_logs_event_template').on(table.eventTemplate),
