@@ -1,16 +1,33 @@
-import * as dotenv from 'dotenv';
-import { REDIS_KEYS } from '@logpulse/schema';
-import { checkDatabaseHealth } from '@logpulse/database';
+import { adminPool, checkDatabaseHealth } from '@logpulse/database';
+import { ensureConsumerGroup, redis } from './lib/redis.js';
+import { PostgresLogSink } from './services/sink.service.js';
+import { ConsumerWorker } from './services/worker.service.js';
 
-dotenv.config({ path: '../../.env' });
-
-console.log('[LogPulse Parser Worker] Initializing...');
-
-async function run() {
+async function main(): Promise<void> {
   const dbHealth = await checkDatabaseHealth();
-  console.log(`[LogPulse Parser Worker] DB Connection status: ${dbHealth.status} (${dbHealth.latencyMs}ms)`);
-  console.log(`[LogPulse Parser Worker] Configured Redis Consumer Group: ${REDIS_KEYS.CONSUMER_GROUP_PARSERS}`);
+  if (dbHealth.status !== 'healthy') {
+    throw new Error('PostgreSQL admin pool is unhealthy on startup');
+  }
+
+  await ensureConsumerGroup();
+  const sink = new PostgresLogSink();
+  const worker = new ConsumerWorker(sink);
+
+  const shutdown = async (signal: string) => {
+    console.log(`[Worker] Received ${signal}, shutting down gracefully...`);
+    await worker.stop();
+    await redis.quit();
+    await adminPool.end();
+    process.exit(0);
+  };
+
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+
+  await worker.start();
 }
 
-run().catch(console.error);
-
+main().catch((err) => {
+  console.error('[Worker Fatal]', err);
+  process.exit(1);
+});
