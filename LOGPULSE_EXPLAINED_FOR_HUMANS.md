@@ -189,7 +189,16 @@ PostgreSQL is great for fast search, but keeping every raw line forever in Postg
 
 ---
 
-## Chapter 7: How to Explain This Project in an Interview (60 Seconds)
+## Chapter 7: What Did We Build in Phase 4? (The ML Sniffer Dog)
+
+Traditional monitoring looks only for the word `"ERROR"`. In **Phase 4** ([`services/anomaly-detector`](../services/anomaly-detector)), we taught a Python ML service to spot abnormal behavior even when every log says `"INFO"`:
+1. **Stripping Random Variables (`Drain3`):** `Drain3` turns variable details (IPs, UUIDs, numbers, HDFS block IDs) into clean reusable templates (`<IP>`, `<BLK>`, `<NUM>`) and saves them back onto `logs_normalized.event_template`.
+2. **Scoring Window Rhythm (`IsolationForest`):** Every time-window measures 9 numbers: log volume, distinct templates, unseen templates, template entropy, `WARN`/`ERROR` ratios, host count, max repeat burst, and novel template-to-template transitions (`seq_bigram_novelty`).
+3. **Measured Live Results (`pnpm test:phase4:anomaly`):** Trained on `8` clean windows (`6` templates, `36` normal transitions), `30` clean follow-up `INFO` logs produced **`0` false alarms** (`score = 0.3921`), while injecting `80` unusual `INFO`-only probe logs triggered a **`CRITICAL`** `incident_reports` alert (`score = 0.8601`, `status = TRIAGING`, `25` cited logs) in **`1,104 ms`** end-to-end.
+
+---
+
+## Chapter 8: How to Explain This Project in an Interview (60 Seconds)
 
 When anyone asks: *"What is LogPulse?"*, tell them this:
 

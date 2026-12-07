@@ -164,6 +164,36 @@ services:
     networks:
       - logpulse-net
 
+  anomaly-detector:
+    build:
+      context: services/anomaly-detector
+      dockerfile: Dockerfile
+    container_name: logpulse-anomaly-detector
+    restart: unless-stopped
+    ports:
+      - "${ANOMALY_DETECTOR_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-logpulse_admin}:${POSTGRES_PASSWORD:-logpulse_secure_password}@postgres:5432/${POSTGRES_DB:-logpulse}
+      ANOMALY_DETECTOR_PORT: 8000
+      ANOMALY_MODEL_PATH: ${ANOMALY_MODEL_PATH:-/tmp/logpulse_iforest.joblib}
+      ANOMALY_POLL_INTERVAL_SECONDS: ${ANOMALY_POLL_INTERVAL_SECONDS:-2}
+      ANOMALY_WINDOW_SECONDS: ${ANOMALY_WINDOW_SECONDS:-10}
+      ANOMALY_MIN_WINDOW_LOGS: ${ANOMALY_MIN_WINDOW_LOGS:-5}
+      ANOMALY_MIN_TRAIN_WINDOWS: ${ANOMALY_MIN_TRAIN_WINDOWS:-8}
+      ANOMALY_CONTAMINATION: ${ANOMALY_CONTAMINATION:-0.05}
+      ANOMALY_ENABLE_LOOP: ${ANOMALY_ENABLE_LOOP:-true}
+      ANOMALY_INCIDENT_COOLDOWN_SECONDS: ${ANOMALY_INCIDENT_COOLDOWN_SECONDS:-30}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - logpulse-net
+
   replay:
     profiles: ["tools"]
     build:
