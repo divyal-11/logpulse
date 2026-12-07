@@ -7,14 +7,14 @@ Measured on **2026-12-07** against live Docker containers (**PostgreSQL 16 Alpin
 ## 1. MinIO Docker Fix
 
 ### Why `minio/mc:latest` Failed
-Both `minio/minio:latest` and `minio/mc:latest` on Docker Hub (as well as `quay.io/minio/minio:latest` and `quay.io/minio/mc:latest`) returned `pull access denied` / `401 Unauthorized` because MinIO discontinued public anonymous community image pulls on those registries.
+The official `minio/minio:latest` and `minio/mc:latest` images (as well as `quay.io/minio/minio:latest` and `quay.io/minio/mc:latest`) failed to pull in this environment (`pull access denied` / `401 Unauthorized`).
 
 ### Fix Applied
-Updated [`docker-compose.yml`](../docker-compose.yml) and [`docker/docker-compose.yml`](../docker/docker-compose.yml) to pin verified drop-in images:
+Updated [`docker-compose.yml`](../docker-compose.yml) and [`docker/docker-compose.yml`](../docker/docker-compose.yml) to pin tags from a community fork (`pgsty`) for local development:
 * **`minio`:** `pgsty/minio:RELEASE.2026-08-04T00-00-00Z`
 * **`minio-init`:** `pgsty/mc:RELEASE.2026-11-12T00-00-00Z`
 
-Verified with `docker compose up -d`: `logpulse-minio` started healthy on ports `9000` / `9001` and `logpulse-minio-init` created bucket `logpulse-cold-archive`.
+Verified with `docker compose up -d`: `logpulse-minio` started healthy on ports `9000` / `9001` and `logpulse-minio-init` created bucket `logpulse-cold-archive`. The Step 3 archiver service will use `@aws-sdk/client-s3` with a configurable endpoint (not a MinIO-specific SDK).
 
 ---
 
