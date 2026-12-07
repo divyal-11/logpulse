@@ -18,6 +18,9 @@ class DetectorConfig:
     enable_loop: bool
     incident_cooldown_sec: int
     settle_delay_sec: float
+    redis_url: str
+    redis_stream_raw: str
+    redis_parser_group: str
 
 
 def load_config() -> DetectorConfig:
@@ -36,4 +39,7 @@ def load_config() -> DetectorConfig:
         enable_loop=os.getenv("ANOMALY_ENABLE_LOOP", "true").lower() == "true",
         incident_cooldown_sec=int(os.getenv("ANOMALY_INCIDENT_COOLDOWN_SECONDS", "30")),
         settle_delay_sec=float(os.getenv("ANOMALY_SETTLE_DELAY_SECONDS", "0.5")),
+        redis_url=os.getenv("REDIS_URL", ""),
+        redis_stream_raw=os.getenv("REDIS_STREAM_RAW", "stream:logs:raw"),
+        redis_parser_group=os.getenv("REDIS_CONSUMER_GROUP", "group:parsers"),
     )

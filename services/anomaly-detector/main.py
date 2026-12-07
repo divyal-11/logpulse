@@ -9,13 +9,19 @@ from src.config import load_config
 from src.detector_loop import DetectorLoop, partition_for_training
 from src.model import AnomalyModelEngine
 from src.repository import AnomalyRepository
+from src.watermark import RedisWatermarkProvider
 
 cfg = load_config()
 repo = AnomalyRepository(cfg.database_url)
 engine_ref: dict[str, AnomalyModelEngine] = {
     "engine": AnomalyModelEngine.load(cfg.model_path) or AnomalyModelEngine()
 }
-loop = DetectorLoop(cfg, repo, engine_ref)
+watermark_provider = (
+    RedisWatermarkProvider(cfg.redis_url, cfg.redis_stream_raw, cfg.redis_parser_group)
+    if cfg.redis_url
+    else None
+)
+loop = DetectorLoop(cfg, repo, engine_ref, watermark_provider=watermark_provider)
 
 
 @asynccontextmanager

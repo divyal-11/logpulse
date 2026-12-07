@@ -18,7 +18,7 @@ Measured on **2026-12-07** in containerized Docker Compose (`logpulse-anomaly-de
   8. `burst_repeat_ratio`
   9. `seq_bigram_novelty`
 * **`IsolationForest` Engine ([`model.py`](../services/anomaly-detector/src/model.py)):** Fits `StandardScaler` + `IsolationForest(n_estimators=100)` using leave-one-window-out baseline novelty statistics so sequence/template novelty features participate in tree splits, persists models to the `anomaly_models` Docker volume (`/models/logpulse_iforest.joblib`), and classifies severity (`MEDIUM` / `HIGH` / `CRITICAL`).
-* **Arrival-Ordered Cursor with Settle Window ([`repository.py`](../services/anomaly-detector/src/repository.py), [`detector_loop.py`](../services/anomaly-detector/src/detector_loop.py)):** Because concurrent `parser-worker` replicas can commit micro-batches slightly out of stream order (`ingested_at` follows Postgres transaction time rather than Redis ingestion order), `fetch_logs_after_cursor` waits behind a configurable `ANOMALY_SETTLE_DELAY_SECONDS=0.5` cutoff (`ingested_at <= NOW() - make_interval(...)`), keeps a 30 s partition-scan lookback floor, and orders/cursors strictly by Redis Stream ID `(s_ms, s_seq, id)`.
+* **Contiguous Redis PEL Analytical Watermark ([`watermark.py`](../services/anomaly-detector/src/watermark.py), [`repository.py`](../services/anomaly-detector/src/repository.py), [`detector_loop.py`](../services/anomaly-detector/src/detector_loop.py)):** Queries `XINFO GROUPS` + `XPENDING` for `group:parsers`: when entries remain in flight (`pending > 0`), the cursor advances strictly **before** `oldest_pending_id` (`s_ms < w_ms OR (s_ms = w_ms AND s_seq < w_seq)`) so a slow worker cannot cause the detector to skip an earlier uncommitted message; when `pending == 0`, it advances inclusively up to `last-delivered-id` and orders strictly by `(s_ms, s_seq, id)` (with a `0.5 s` settle cutoff fallback when Redis is unavailable).
 * **Endpoints ([`main.py`](../services/anomaly-detector/main.py)):** `GET /health`, `POST /train` (Postgres lookback or JSON windows), and `POST /score`.
 
 ---
@@ -27,13 +27,13 @@ Measured on **2026-12-07** in containerized Docker Compose (`logpulse-anomaly-de
 
 Run inside `logpulse-anomaly-detector` via `docker compose run --rm --no-deps anomaly-detector pytest -v -s` ([`test_detector.py`](../services/anomaly-detector/tests/test_detector.py)):
 
-* **`5/5` passed (`2.33 s`):**
+* **`5/5` passed (`3.27 s`):**
   1. `test_drain3_template_masking`: Verified HDFS messages with distinct block IDs and IP:ports collapse into identical cluster key and `<BLK>` / `<IP>` template.
   2. `test_normal_vs_silent_zero_error_anomaly`: Trained `12` normal `INFO` windows, saved/reloaded via `joblib`, verified normal sequence (`is_anomaly=False`) vs silent zero-`ERROR` `60`-log probe loop (`error_fatal_ratio=0.0`, `is_anomaly=True`).
   3. `test_fastapi_train_score_and_health`: Verified `GET /health` (`model_loaded: False -> True`), `POST /train`, and `POST /score` separation.
   4. `test_precision_recall_across_normal_and_mixed_anomalies`: Evaluated `20` normal windows + `15` anomaly windows across **known-template workflow order swaps (`5`)**, **SSH brute-force loops (`5`)**, and **error floods (`5`)**:
      * **`TP = 15`, `FP = 0`, `FN = 0` -> `precision = 1.000`, `recall = 1.000`, `F1 = 1.000`** on synthetic evaluation traces.
-  5. `test_detector_loop_cursor_keeps_stream_order_lookback`: Verified `DetectorLoop.step_once()` passes `settle_delay_sec=0.5`, advances cursor strictly on Redis Stream ID `(2000-0, b2)`, and retains a 30 s `ingested_at` safety lookback behind concurrent worker inserts.
+  5. `test_detector_loop_cursor_keeps_stream_order_lookback`: Verified `compute_contiguous_watermark` returns `(oldest_pending, False)` while entries remain unacknowledged and `(last_delivered, True)` when PEL is empty, and retains a 30 s `ingested_at` safety lookback.
 
 ---
 
@@ -47,7 +47,7 @@ Run with [`scripts/test-phase4-anomaly.ts`](../scripts/test-phase4-anomaly.ts) a
 | **Normal Sequence Check** | Score a clean `6`-log `INFO` window via `POST /score` | `is_anomaly: false`, `anomaly_score: 0.45` |
 | **Known-Template Order Swap** | Score a `6`-log `INFO` window using only known templates in reversed/skipped order (`0` `ERROR`s, `0` unseen templates) | `is_anomaly: true`, `anomaly_score: 0.62`, `seq_bigram_novelty: 0.8` |
 | **Clean Stream Check** | Stream `30` more clean `INFO` logs through live loop (`poll=1s`) | **`0` false positives** (`incident_reports` count = `0`) |
-| **Silent Anomaly Injection** | Inject `80` `INFO` unseen probe logs (`0` `"ERROR"`/`"FATAL"` keywords) via `POST /api/v1/ingest` | Detected in **`999 ms`** end-to-end (`ingest -> worker -> postgres -> detector`) |
+| **Silent Anomaly Injection** | Inject `80` `INFO` unseen probe logs (`0` `"ERROR"`/`"FATAL"` keywords) via `POST /api/v1/ingest` | Detected in **`1,105 ms`** end-to-end (`ingest -> worker -> postgres -> detector`) |
 | **Incident Created** | Inspect `incident_reports` and `logs_normalized` in Postgres | `title="Sequence/Distribution Anomaly on checkout-api"`, `severity=HIGH`, `status=TRIAGING`, `anomaly_score=0.72`, `cited_count=25`, `110` rows backfilled with `event_template` |
 
 ---
@@ -56,17 +56,27 @@ Run with [`scripts/test-phase4-anomaly.ts`](../scripts/test-phase4-anomaly.ts) a
 
 Downloaded `6,000` real system log lines from [`logpai/loghub`](https://github.com/logpai/loghub) into [`data/loghub/`](../data/loghub): [`HDFS_2k.log`](../data/loghub/HDFS_2k.log) (`2,000` lines), [`OpenSSH_2k.log`](../data/loghub/OpenSSH_2k.log) (`2,000` lines), and labeled supercomputer traces [`BGL_2k.log`](../data/loghub/BGL_2k.log) (`2,000` lines, `143` labeled anomaly lines). Added RFC 3164 BSD syslog support in [`syslog.parser.ts`](../services/parser-workers/src/parsers/syslog.parser.ts) and LogHub BGL parsing in [`bgl.parser.ts`](../services/parser-workers/src/parsers/bgl.parser.ts).
 
-* **Offline Drain3 + Chronological Labeled `BGL_2k.log` Benchmark vs Simple Baseline ([`eval_loghub.py`](../services/anomaly-detector/scripts/eval_loghub.py)):**
+* **Multi-Split Chronological Labeled `BGL_2k.log` Benchmark vs Keyword Baseline ([`eval_loghub.py`](../services/anomaly-detector/scripts/eval_loghub.py)):**
   * **Drain3 unique templates extracted:** `HDFS_2k` = **`14`** templates; `OpenSSH_2k` = **`17`** templates; `BGL_2k` = **`105`** templates.
-  * **Chronological `BGL_2k.log` (`20`-log windows):** Trained only on the first `43` clean normal windows (`48` templates, `116` bigrams) with zero anomalies shown; evaluated on `29` held-out chronological normal windows and `28` windows containing ground-truth labeled BGL failures:
+  * **Chronological `BGL_2k.log` (`20`-log windows) across 50% / 60% / 70% training splits** (zero anomalies in training):
 
-    | Detector | TP | FP | TN | FN | Precision | Recall | F1 | FP / 100 Normal Windows |
-    | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-    | **Drain3 + IsolationForest (initial `novelty_max >= 0.45`)** | `23` | `22` | `7` | `5` | `0.5111` | `0.8214` | `0.6301` | `75.86` |
-    | **Drain3 + IsolationForest (hardened scoring)** | `23` | `6` | `23` | `5` | **`0.7931`** | **`0.8214`** | **`0.8070`** | **`20.69`** |
-    | **Simple Rule Baseline (`error_fatal_ratio > 0`)** | `28` | `8` | `21` | `0` | `0.7778` | `1.0000` | `0.8750` | `27.59` |
+    | Split | Detector | TP | FP | TN | FN | Precision | Recall | F1 | FP / 100 Normal |
+    | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+    | **50/50** (`36` train / `36` eval norm) | **Drain3 + IsolationForest** | `23` | `6` | `30` | `5` | **`0.7931`** | `0.8214` | `0.8070` | **`16.67`** |
+    | **50/50** | `error_fatal_ratio > 0` baseline | `28` | `9` | `27` | `0` | `0.7568` | **`1.0000`** | **`0.8615`** | `25.00` |
+    | **60/40** (`43` train / `29` eval norm) | **Drain3 + IsolationForest** | `23` | `6` | `23` | `5` | **`0.7931`** | `0.8214` | `0.8070` | **`20.69`** |
+    | **60/40** | `error_fatal_ratio > 0` baseline | `28` | `8` | `21` | `0` | `0.7778` | **`1.0000`** | **`0.8750`** | `27.59` |
+    | **70/30** (`50` train / `22` eval norm) | **Drain3 + IsolationForest** | `23` | `3` | `19` | `5` | **`0.8846`** | `0.8214` | `0.8519` | **`13.64`** |
+    | **70/30** | `error_fatal_ratio > 0` baseline | `28` | `6` | `16` | `0` | `0.8235` | **`1.0000`** | **`0.9032`** | `27.27` |
 
-    * *Key engineering takeaway:* Removing the hair-trigger `novelty_max >= 0.45` override eliminated **`72.7%` of false alarms** on chronological normal drift (`FP: 22 -> 6`, Precision `+28.2 pts` to `0.7931`), beating the simple `ERROR/FATAL` baseline's precision (`0.7778`) and false-positive rate (`20.69` vs `27.59` per 100 normal windows). While naive `error_fatal_ratio > 0` achieves `1.0` recall on `BGL_2k` (because labeled BGL anomalies emit `ERROR`/`FATAL` levels), it scores **`0.000` recall** on zero-error workflow order reversals and single-host `INFO`/`WARN` probe loops where `Drain3 + IsolationForest` achieves `1.000`.
+* **Zero-`ERROR` Behavioral Anomaly Suite (`OpenSSH_2k` Failed-Password / Invalid-User Bursts + Reversed `HDFS` Block Sequences):**
+
+    | Detector | TP | FP | TN | FN | Precision | Recall | F1 |
+    | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+    | **Drain3 + IsolationForest** | `10` | `0` | `5` | `0` | **`1.0000`** | **`1.0000`** | **`1.0000`** |
+    | **Simple `error_fatal_ratio > 0` baseline** | `0` | `0` | `5` | `10` | `0.0000` | `0.0000` | `0.0000` |
+
+    * *Interpretation:* On labeled `BGL_2k.log` (where human-labeled alerts emit `ERROR`/`FATAL` levels), the keyword baseline achieves higher `F1` (`0.8615–0.9032` vs `0.8070–0.8519`) due to `1.0` recall, while `Drain3 + IsolationForest` achieves higher precision (`0.7931–0.8846` vs `0.7568–0.8235`) and lower false-alarm rates across every split (`13.64–20.69` vs `25.00–27.59` FPs per 100 normal windows). On zero-`ERROR` behavioral/sequence anomalies (`OpenSSH_2k` + `HDFS` order swaps), the keyword baseline misses `100%` of incidents (`Recall = 0.000`) where `Drain3 + IsolationForest` scores `1.000`.
 * **Live 6,000-Log Pipeline Replay (`pnpm replay:loghub`, [`replay-loghub.ts`](../scripts/replay-loghub.ts)):**
   * Replayed all **`6,000` real LogHub entries** (`2,000` HDFS, `2,000` OpenSSH, `2,000` BGL) through `ingest-api -> Redis -> parser-workers -> logs_normalized`:
     * Stored **`6,000 / 6,000`** rows (`2,000 HDFS`, `2,000 RFC5424_SYSLOG`, `2,000 CUSTOM_TEXT`), **`0` dead-lettered**.

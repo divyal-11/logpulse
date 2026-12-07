@@ -168,4 +168,17 @@ describe('Ingest API Backpressure & Backlog Cache', () => {
     expect(mockCheckRateLimit).not.toHaveBeenCalled();
     expect(mockProduceBatch).not.toHaveBeenCalled();
   });
+
+  it('responds 503 with Retry-After when Redis noeviction rejects XADD with OOM', async () => {
+    mockXinfo.mockResolvedValue([['name', config.consumerGroup, 'pending', 10, 'lag', 20]]);
+    mockProduceBatch.mockRejectedValueOnce(
+      new Error("OOM command not allowed when used memory > 'maxmemory'.")
+    );
+
+    const res = await postIngest();
+
+    expect(res.status).toBe(503);
+    expect(res.headers.get('retry-after')).toBe(String(config.backpressureRetryAfterSeconds));
+    expect((res.body as { error: string }).error).toContain('stream buffer rejected write');
+  });
 });

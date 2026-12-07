@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from src.config import load_config
 from src.graph import TriageWorkflow
+from src.llm_reasoner import LlmTriageReasoner
 from src.repository import IncidentRepository
 from src.sql_sandbox import ReadOnlySqlSandbox
 from src.triage_loop import TriageLoop
@@ -14,7 +15,19 @@ from src.triage_loop import TriageLoop
 cfg = load_config()
 repo = IncidentRepository(cfg.database_url)
 sandbox = ReadOnlySqlSandbox(cfg.database_ro_url)
-workflow = TriageWorkflow(sandbox=sandbox, repo=repo, surrounding_minutes=cfg.surrounding_minutes)
+reasoner = LlmTriageReasoner(
+    provider=cfg.llm_provider,
+    model=cfg.llm_model,
+    openai_api_key=cfg.openai_api_key,
+    gemini_api_key=cfg.gemini_api_key,
+    ollama_base_url=cfg.ollama_base_url,
+)
+workflow = TriageWorkflow(
+    sandbox=sandbox,
+    repo=repo,
+    surrounding_minutes=cfg.surrounding_minutes,
+    reasoner=reasoner,
+)
 loop = TriageLoop(cfg=cfg, repo=repo, workflow=workflow)
 
 

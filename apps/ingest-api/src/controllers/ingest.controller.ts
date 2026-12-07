@@ -1,7 +1,13 @@
 import type { Request, Response } from 'express';
 import type { IngestPayload } from '@logpulse/schema';
+import { config } from '../config/env.js';
 import { checkRateLimit } from '../services/limiter.service.js';
 import { produceBatch } from '../services/producer.service.js';
+
+function isTransientRedisWriteError(err: unknown): boolean {
+  const msg = (err as Error)?.message ?? '';
+  return /\bOOM\b|maxmemory|READONLY|ECONNREFUSED|ETIMEDOUT|ECONNRESET|Connection is closed/i.test(msg);
+}
 
 export async function handleIngest(req: Request, res: Response) {
   const start = performance.now();
@@ -28,6 +34,14 @@ export async function handleIngest(req: Request, res: Response) {
       total_latency_ms: Math.round(performance.now() - start)
     });
   } catch (error) {
+    if (isTransientRedisWriteError(error)) {
+      res.setHeader('Retry-After', String(config.backpressureRetryAfterSeconds));
+      res.status(503).json({
+        error: 'Service Unavailable: stream buffer rejected write',
+        message: (error as Error).message
+      });
+      return;
+    }
     res.status(500).json({
       error: 'Ingestion pipeline error',
       message: (error as Error).message

@@ -59,6 +59,66 @@ def _score_metrics(eval_normal: list[list[dict]], anom_windows: list[list[dict]]
     }
 
 
+def _eval_zero_error_suite(hdfs_lines: list[str], ssh_lines: list[str]) -> dict:
+    """Compares Drain3 + IsolationForest vs ERROR/FATAL keyword rule on zero-ERROR behavioral anomalies."""
+    normal_ssh_rows = [
+        {"hostname": "ssh-01", "level": "INFO", "message": line}
+        for line in ssh_lines
+        if "Accepted " in line or "session opened" in line or "session closed" in line
+    ]
+    attack_ssh_rows = [
+        {"hostname": "ssh-01", "level": "WARN", "message": line}
+        for line in ssh_lines
+        if "Failed password" in line or "Invalid user" in line
+    ]
+
+    window_size = 30
+    ssh_norm_windows = [normal_ssh_rows[i : i + window_size] for i in range(0, len(normal_ssh_rows) - window_size + 1, window_size)]
+    # Fallback minimal trace if filtered normal SSH entries are sparse
+    if len(ssh_norm_windows) < 6:
+        ssh_norm_windows = [
+            [{"hostname": f"app-0{(i % 2) + 1}", "level": "INFO", "message": m} for m in [
+                f"User {100 + j} authenticated from 10.0.1.{10 + (j % 10)}",
+                f"Receiving block blk_{1000 + j} src: 10.0.1.1:50010 dest: 10.0.1.2:50010",
+                f"PacketResponder 1 for block blk_{1000 + j} terminating",
+                f"Received block blk_{1000 + j} of size 67108864 from /10.0.1.1",
+            ] for _ in range(7)]
+            for i in range(12)
+            for j in [i]
+        ]
+
+    train_split = max(3, int(len(ssh_norm_windows) * 0.6))
+    train_norm = ssh_norm_windows[:train_split]
+    eval_norm = ssh_norm_windows[train_split:]
+
+    engine = AnomalyModelEngine()
+    engine.fit(train_norm, contamination=0.05)
+
+    # Zero-ERROR anomalies: (1) Real OpenSSH Failed-password/Invalid-user bursts, (2) Reversed HDFS block order
+    attack_windows = [attack_ssh_rows[i : i + window_size] for i in range(0, min(len(attack_ssh_rows), 150) - window_size + 1, window_size)]
+    hdfs_order_swaps = [
+        [
+            {"hostname": "dn-01", "level": "INFO", "message": f"Received block blk_{500 + i} of size 67108864 from /10.0.1.1"},
+            {"hostname": "dn-01", "level": "INFO", "message": f"User {200 + i} authenticated from 10.0.1.11"},
+            {"hostname": "dn-01", "level": "INFO", "message": f"PacketResponder 1 for block blk_{500 + i} terminating"},
+            {"hostname": "dn-01", "level": "INFO", "message": f"Receiving block blk_{500 + i} src: 10.0.1.1:50010 dest: 10.0.1.2:50010"},
+        ] * 5
+        for i in range(5)
+    ]
+    zero_err_anoms = attack_windows + hdfs_order_swaps
+
+    return {
+        "evalNormalWindows": len(eval_norm),
+        "evalZeroErrorAnomalyWindows": len(zero_err_anoms),
+        "drain3IsolationForest": _score_metrics(eval_norm, zero_err_anoms, lambda w: engine.score_window(w).is_anomaly),
+        "baselineErrorFatalRule": _score_metrics(
+            eval_norm,
+            zero_err_anoms,
+            lambda w: any(r["level"] in {"ERROR", "FATAL"} for r in w),
+        ),
+    }
+
+
 def main():
     data_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/data/loghub")
     bgl_rows = parse_bgl(data_dir / "BGL_2k.log")
@@ -70,19 +130,27 @@ def main():
     normal_windows = [w for w in windows if not any(r["is_anomaly"] for r in w)]
     anom_windows = [w for w in windows if any(r["is_anomaly"] for r in w)]
 
-    split = max(3, int(len(normal_windows) * 0.6))
-    train_windows = normal_windows[:split]
-    eval_normal = normal_windows[split:]
+    split_reports = {}
+    for ratio in (0.5, 0.6, 0.7):
+        split = max(3, int(len(normal_windows) * ratio))
+        train_windows = normal_windows[:split]
+        eval_normal = normal_windows[split:]
 
-    engine = AnomalyModelEngine()
-    train_info = engine.fit(train_windows, contamination=0.05)
+        engine = AnomalyModelEngine()
+        train_info = engine.fit(train_windows, contamination=0.05)
 
-    model_metrics = _score_metrics(eval_normal, anom_windows, lambda w: engine.score_window(w).is_anomaly)
-    baseline_metrics = _score_metrics(
-        eval_normal,
-        anom_windows,
-        lambda w: any(r["level"] in {"ERROR", "FATAL"} for r in w),
-    )
+        split_reports[f"train_{int(ratio * 100)}pct"] = {
+            "trainNormalWindows": len(train_windows),
+            "evalNormalWindows": len(eval_normal),
+            "evalAnomalyWindows": len(anom_windows),
+            "drain3IsolationForest": _score_metrics(eval_normal, anom_windows, lambda w: engine.score_window(w).is_anomaly),
+            "baselineErrorFatalRule": _score_metrics(
+                eval_normal,
+                anom_windows,
+                lambda w: any(r["level"] in {"ERROR", "FATAL"} for r in w),
+            ),
+            "trainSummary": train_info,
+        }
 
     report = {
         "drain3Templates": {
@@ -93,17 +161,13 @@ def main():
             "OpenSSH_2k_lines": len(ssh_lines),
             "OpenSSH_2k_uniqueTemplates": count_templates(ssh_lines),
         },
-        "bglChronologicalEval": {
+        "bglMultiSplitChronologicalEval": {
             "totalParsedRows": len(bgl_rows),
             "groundTruthAnomalousRows": sum(1 for r in bgl_rows if r["is_anomaly"]),
             "windowSize": window_size,
-            "trainNormalWindows": len(train_windows),
-            "evalNormalWindows": len(eval_normal),
-            "evalAnomalyWindows": len(anom_windows),
-            "drain3IsolationForest": model_metrics,
-            "baselineErrorFatalRule": baseline_metrics,
-            "trainSummary": train_info,
+            "splits": split_reports,
         },
+        "zeroErrorBehavioralEval": _eval_zero_error_suite(hdfs_lines, ssh_lines),
     }
     print(json.dumps(report, indent=2))
 

@@ -58,10 +58,17 @@ def partition_for_training(
 class DetectorLoop:
     """Background polling loop that auto-bootstraps baseline training and emits incident reports on anomalies."""
 
-    def __init__(self, cfg: DetectorConfig, repo: AnomalyRepository, engine_ref: dict[str, AnomalyModelEngine]) -> None:
+    def __init__(
+        self,
+        cfg: DetectorConfig,
+        repo: AnomalyRepository,
+        engine_ref: dict[str, AnomalyModelEngine],
+        watermark_provider: Any | None = None,
+    ) -> None:
         self._cfg = cfg
         self._repo = repo
         self._engine_ref = engine_ref
+        self._watermark_provider = watermark_provider
         self._running = False
         self._task: asyncio.Task[None] | None = None
         self._cursor_ts = datetime.now(timezone.utc)
@@ -78,11 +85,15 @@ class DetectorLoop:
         self._pending_logs.clear()
 
     def step_once(self) -> int:
+        watermark = self._watermark_provider.get_watermark() if self._watermark_provider else None
+        wm_id, wm_inclusive = watermark if watermark is not None else (None, True)
         rows = self._repo.fetch_logs_after_cursor(
             self._cursor_ts,
             self._cursor_event_id,
             self._cursor_id,
             settle_delay_sec=self._cfg.settle_delay_sec,
+            watermark_event_id=wm_id,
+            watermark_inclusive=wm_inclusive,
         )
         if not rows:
             return 0

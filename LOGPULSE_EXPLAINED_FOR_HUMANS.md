@@ -83,8 +83,8 @@ LogPulse is the **Automated International Courier Hub** that fixes all three pro
 [ 1. Unloading Bay ] (Ingest API) ──────── Checks the trucks, rejects junk, sends them on.
              │
              ▼
-[ 2. The Holding Pen ] (Redis Buffer) ──── Holds millions of boxes in RAM memory instantly (<3ms).
-             │                             Trucks leave immediately with zero traffic jam!
+[ 2. The Holding Pen ] (Redis Buffer) ──── Absorbs bursts in RAM (appendonly AOF)
+             │                             so callers get HTTP 202 without waiting on Postgres.
              ▼
 [ 3. The Translators ] (Parser Workers) ── Translates French, Japanese & Napkins into ONE standard label.
              │
@@ -152,10 +152,12 @@ What happens if a worker suddenly loses power halfway through a batch?
 * **Batch Failure Isolation ("Don't Punish Good Boxes for One Bad Box"):** Before saving a batch, each log is double-checked against our strict rulebook (`NormalizedLogSchema`). And if PostgreSQL still rejects a batch because of 1 sneaky bad row inside a batch of 50, the worker splits the batch in half and retries recursively—saving and ticking off all 49 good logs immediately, while leaving *only* that 1 bad log for the janitor to retry and quarantine.
 * **Data Errors vs. Transient Outages ("Don't Throw Away Good Boxes If the Warehouse Door Is Locked"):** If the database is temporarily down or restarting (`ECONNREFUSED`, network timeout, pool full), that is a **transient outage**, not a bad log! So the worker does **not** split the batch and does **not** count it toward the 3-strike quarantine. Instead, it logs one clear message, pauses with exponential backoff (up to 30 seconds), and retries the whole batch once Postgres is back—and the janitor knows never to throw away logs whose last failure was transient.
 
-### Step 5: Front-Gate Backpressure (`backpressure.middleware.ts` + `backlog.service.ts`)
-What happens if all workers fall behind and the Redis holding pen starts filling up?
-* Earlier, we set `MAXLEN ~ 1,000,000` on Redis as an emergency memory safety net. Relying on that alone would silently push old, unprocessed boxes off the back of the conveyor belt—or hit our 512MB RAM wall (`noeviction`) and crash!
-* **The Solution:** Before letting new trucks unload into Redis, the Ingest API checks how many unread boxes are waiting (`lag + pending`, or `XRANGE` from `last-delivered-id` if `lag` is null—cached for 1 second with shared in-flight requests). If the queue passes **200,000 logs**, the front gate politely holds up a **"503 Busy — Try Again in 5 Seconds" (`Retry-After`)** sign *before* counting against the sender's rate limit!
+### Step 5: Front-Gate Backpressure & Watermark Retention (`backpressure.middleware.ts` + `stream-trim.ts`)
+What happens if workers fall behind and the Redis holding pen starts filling up?
+* Blindly calling `XADD ... MAXLEN` on ingestion could silently drop entries still needed by the slower consumer group (`group:archiver`), and if Redis hits its 512MB RAM limit (`noeviction`), Redis rejects new write commands with `OOM` errors.
+* **The Solution:**
+  1. **Dual-Group Backpressure:** Before accepting a batch, the Ingest API checks `lag + pending` across **both** `group:parsers` and `group:archiver` (`XRANGE` fallback if `lag` is null, 1s shared cache). Above **200,000 logs** — or if Redis returns `OOM` under `noeviction` — the API responds **`503 Retry-After: 5`** before touching rate limits.
+  2. **Watermark-Safe Trimming (`XTRIM MINID ~`):** No `MAXLEN` is run at `XADD` time; instead, `ArchiverJanitorService` queries `XINFO GROUPS` + `XPENDING` across both groups and trims strictly **below** the slowest consumer's watermark.
 
 ### Step 6: Live Crash & Stress Testing (`docs/PHASE2_RESULTS.md`)
 We proved the whole Phase 2 pipeline on real Docker containers (PostgreSQL 16 + Redis 7):
@@ -184,9 +186,9 @@ On a clean Compose network with `200,000` pre-filled logs, inserting into Postgr
 ### 2. The Cold Storage Vault (`services/archiver` + MinIO Vault)
 PostgreSQL is great for fast search, but keeping every raw line forever in Postgres gets expensive. So we added a second independent team (**`group:archiver`**) watching the exact same Redis stream (`stream:logs:raw`):
 * **Gzip Chunks:** The archiver reads raw logs, packs them into compressed `.jsonl.gz` bundles up to **`1 MiB` (`1,048,576` bytes) or `5` minutes** (both configurable), and uploads them to the **`logpulse-cold-archive`** bucket via S3 (`@aws-sdk/client-s3`). Compression shrank `~347 KB` raw batches down to **`32–36 KB`**.
-* **Overwrite-Safe Keys:** Every object is named by UTC date/hour and exact stream ID range (`YYYY/MM/DD/HH/<firstStreamId>_<lastStreamId>.jsonl.gz`), so re-trying after a crash overwrites the same file instead of duplicating data.
-* **Protecting the Slowest Reader:** The Ingest API now checks backlog on **both** `group:parsers` and `group:archiver` and triggers `503` backpressure using whichever lags most—so if MinIO goes down while Postgres workers stay caught up, Redis won't trim unarchived raw logs.
-* **Verified live:** Mid-chunk `docker kill`, post-upload/pre-`XACK` exit fault, and full `docker stop` MinIO outage recovery all finished with **1,000 / 1,000 entries archived in exact single chunks (`0` missing, `0` duplicates)**.
+* **Overwrite-Safe Keys (with Split Caveat):** Every object is named by UTC date/hour and exact stream ID range (`YYYY/MM/DD/HH/<firstStreamId>_<lastStreamId>.jsonl.gz`), so retrying the same chunk boundary after a crash overwrites the same object key cleanly; if batch size limits change across retries, reclaimed ranges split into smaller keys and downstream cold-tier readers deduplicate by embedded Redis Stream ID (`id`).
+* **Protecting the Slowest Reader:** The Ingest API checks backlog on **both** `group:parsers` and `group:archiver`, triggering `503` backpressure from whichever lags most, while `ArchiverJanitorService` trims `stream:logs:raw` strictly below the slowest consumer watermark.
+* **Verified live:** Mid-chunk `docker kill`, post-upload/pre-`XACK` exit fault, full `docker stop` MinIO outage (`1,000 / 1,000` archived with `0` missing / `0` duplicates), plus a **`SIGKILL` Redis crash/AOF restart test (`500 / 500` entries recovered from `appendonly.aof` into both Postgres and MinIO)**!
 
 ---
 
@@ -194,22 +196,24 @@ PostgreSQL is great for fast search, but keeping every raw line forever in Postg
 
 Traditional monitoring looks only for the word `"ERROR"`. In **Phase 4** ([`services/anomaly-detector`](services/anomaly-detector)), we taught a Python ML service to spot abnormal behavior even when every log says `"INFO"`:
 1. **Stripping Random Variables (`Drain3`):** `Drain3` turns variable details (IPs, UUIDs, numbers, HDFS block IDs) into clean reusable templates (`<IP>`, `<BLK>`, `<NUM>`) and saves them back onto `logs_normalized.event_template`.
-2. **Reading Logs in Exact Arrival Order:** Because concurrent workers can commit micro-batches out of Postgres transaction time (`ingested_at`), the detector waits behind a `0.5s` settle cutoff (`ingested_at <= NOW() - make_interval(...)`) and orders/cursors strictly by Redis Stream ID (`s_ms, s_seq, id`).
+2. **Contiguous Redis PEL Watermark & Stream Ordering:** Instead of sorting by PostgreSQL commit time (`ingested_at`) or guessing completeness with a timer alone, the detector queries `XINFO GROUPS` + `XPENDING` on Redis `group:parsers`, holds its analytical watermark strictly **before** the oldest unacknowledged entry (`pending > 0`), and orders/cursors deterministically by Redis Stream ID (`s_ms, s_seq, id`).
 3. **Scoring Window Rhythm (`IsolationForest`):** Every window measures 9 numbers: log volume, distinct templates, unseen templates, template entropy, `WARN`/`ERROR` ratios, host count, max repeat burst, and novel template-to-template transitions (`seq_bigram_novelty`), persisted in the `anomaly_models` Docker volume (`/models/logpulse_iforest.joblib`).
-4. **Offline & Live Benchmark Results (`pytest` + `pnpm test:phase4:anomaly` + `data/loghub/`):**
+4. **Offline & Live Benchmark Results (`pytest` + `eval_loghub.py` + `pnpm test:phase4:anomaly`):**
      * Offline synthetic eval (`20` normal + `15` anomaly windows): **`precision = 1.000`, `recall = 1.000`, `F1 = 1.000`**; `5/5` `pytest` checks passed.
-     * **Real LogHub data (`data/loghub/`, `6,000` lines):** Drain3 distilled `2,000` `HDFS` lines into **`14` templates**, `2,000` `OpenSSH` lines into **`17` templates**, and `2,000` `BGL` lines into **`105` templates**. Chronological evaluation on labeled `BGL_2k.log` (`28` anomaly windows, `29` held-out normal windows) achieved **`Precision = 0.7931`, `Recall = 0.8214`, `F1 = 0.8070`** (`6` FPs vs `8` FPs / `0.7778` precision for a simple `ERROR/FATAL` rule baseline, while also catching zero-error workflow order swaps and silent INFO/WARN bursts), and all **`6,000/6,000`** real LogHub logs ingested live with **`0` dead-lettered**.
-     * Live Compose E2E (`checkout-api`): clean traffic gave **`0` false alarms** (`score = 0.45`), known-template order swap scored **`0.62`**, and an `80`-log unseen `INFO` flood created a **`HIGH`** incident (`score = 0.72`) in **`999 ms`**.
+     * **Multi-split `BGL_2k.log` (`20`-log windows) vs simple keyword baseline:** Across chronological `50/50`, `60/40`, and `70/30` splits, `Drain3 + IsolationForest` achieved **`Precision = 0.7931–0.8846`** (`Recall = 0.8214`, `F1 = 0.8070–0.8519`, `13.64–20.69` FPs per 100 normal windows), reducing false alarms compared to a naive `ERROR/FATAL` rule baseline (`0.7568–0.8235` precision, `25.00–27.59` FPs per 100 normal windows), though the keyword baseline reaches higher `F1` (`0.8615–0.9032`) on `BGL_2k` because BGL failures emit `ERROR`/`FATAL` levels.
+     * **Zero-`ERROR` behavioral benchmark (`OpenSSH_2k` brute force + reversed `HDFS` sequences):** `Drain3 + IsolationForest` scored **`Precision/Recall/F1 = 1.0000`** (`10/10` caught, `0` FPs) whereas the `ERROR/FATAL` baseline scored **`0.0000` recall** (`0/10`).
+     * Live Compose E2E (`checkout-api`): clean traffic gave **`0` false alarms**, known-template order swap scored **`0.62`**, and an `80`-log unseen `INFO` flood created a **`HIGH`** incident (`score = 0.72`) in **`1,105 ms`**.
 
 ---
 
-## Chapter 8: What Did We Build in Phase 5? (The AI Detective & Approval Gate)
+## Chapter 8: What Did We Build in Phase 5? (The AI Triage Agent & Approval Gate)
 
-When `anomaly-detector` flags a suspicious window in `incident_reports` (`status = TRIAGING`), our **LangGraph agent** ([`services/triage-agent`](services/triage-agent)) automatically takes over in 5 clean steps:
-1. **Read-Only Evidence Gathering:** Runs SQL queries strictly through PostgreSQL's `logpulse_agent_readonly` sandbox (`SELECT`-only, `2s` query timeout) + an application SQL guard rejecting `DELETE`/`DROP`/stacked queries (`SQLSTATE 42501` verified live).
-2. **Pattern Analysis, Confidence & Abstention:** Summarizes top Drain3 templates, log levels, affected hosts, correlates MITRE ATT&CK signatures (`T1003 - OS Credential Dumping`, `T1110 - Brute Force`, `T1048 - Exfiltration`, etc.) with explicit `HIGH`/`MEDIUM`/`LOW` confidence + observed evidence breakdown, and abstains cleanly (`UNMAPPED - Insufficient Evidence`) when surrounding evidence is empty or sparse.
-3. **Human-in-the-Loop Breakpoint:** LangGraph compiles with `interrupt_before=["finalize_decision"]`, writes its triage report (`status = AWAITING_APPROVAL`), and **waits for a human analyst** before closing or approving the incident via `POST /incidents/{id}/review`.
-4. **Measured End-to-End Chain (`pnpm test:phase5:triage`):** From sending `80` silent `/etc/shadow` probe logs into `POST /api/v1/ingest`, PostgreSQL storage, ML detection, and autonomous LangGraph triage to `AWAITING_APPROVAL` took **`2,579 ms`** (`T1003`, `[CORRELATED | Confidence: HIGH]`, `25` cited logs, `3` mitigations), followed cleanly by `APPROVE` -> `APPROVED` (`6/6` `pytest` checks passed).
+When `anomaly-detector` flags a suspicious window in `incident_reports` (`status = TRIAGING`), our **LangGraph agent** ([`services/triage-agent`](services/triage-agent)) investigates in **5 steps**:
+1. **Multi-Tool Read-Only Evidence Gathering:** Executes structured read-only SQL tools (`fetch_surrounding_logs`, `fetch_service_baseline_stats`, `fetch_template_prevalence`) strictly through PostgreSQL's `logpulse_agent_readonly` sandbox (`SELECT`-only, `2s` query timeout) + an application SQL guard (`SQLSTATE 42501` verified live).
+2. **Baseline Comparison & Prompt-Injection Defense:** Compares suspicious template counts against historical normal traffic prevalence and sanitizes prompt-injection directives embedded inside untrusted log strings.
+3. **TF-IDF MITRE RAG, Optional LLM Synthesis & Grounding Guard:** Retrieves top-3 MITRE ATT&CK profiles across an 8-technique KB via cosine similarity; optionally calls Gemini / OpenAI / Ollama structured JSON synthesis with a citation verifier (`verify_llm_triage_grounding`) that rejects fabricated log IDs, and falls back deterministically (`hybrid_rag_deterministic`) offline.
+4. **Calibrated Evidence Confidence & Ambiguity Abstention:** Emits `HIGH | MEDIUM | LOW` confidence with full evidence breakdown, and explicitly **abstains** (`UNMAPPED - Insufficient Evidence`, `[ABSTAINED | Confidence: LOW]`) on empty/sparse evidence, benign/test qualifiers (`test harness`, `dry-run`), high baseline prevalence, or conflicting techniques (`6/6` attack accuracy, `8/8` abstention accuracy, `0` false high-confidence alarms in `eval_agent.py`; `7/7` `pytest` checks passed).
+5. **Human-in-the-Loop Breakpoint:** LangGraph compiles with `interrupt_before=["finalize_decision"]`, writes its draft (`status = AWAITING_APPROVAL`), and **waits for human approval** (`1,731 ms` E2E -> `APPROVE` -> `APPROVED`).
 
 ---
 

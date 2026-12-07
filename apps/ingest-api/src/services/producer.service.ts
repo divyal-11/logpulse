@@ -9,13 +9,10 @@ export async function produceBatch(payload: IngestPayload) {
   const receivedAt = new Date().toISOString();
 
   for (const rawLog of payload.raw_logs) {
-    // MAXLEN ~ 1,000,000 is only a last-resort memory safety net, not flow control;
-    // primary flow control is enforced by the backpressure middleware (STREAM_MAX_BACKLOG).
+    // Do NOT pass XADD MAXLEN here: stream retention is governed exclusively by watermark-safe
+    // XTRIM MINID ~ in archiver-janitor once both group:parsers and group:archiver have consumed entries.
     pipeline.xadd(
       config.streamKey,
-      'MAXLEN',
-      '~',
-      String(config.maxStreamLen),
       '*',
       'id', randomUUID(),
       'service_name', payload.service_name,
@@ -26,7 +23,14 @@ export async function produceBatch(payload: IngestPayload) {
     );
   }
 
-  await pipeline.exec();
+  const results = await pipeline.exec();
+  if (results) {
+    for (const [err] of results) {
+      if (err) {
+        throw err;
+      }
+    }
+  }
 
   return {
     streamKey: config.streamKey,

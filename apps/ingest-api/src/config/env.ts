@@ -9,10 +9,8 @@ export const config = {
   streamKey: process.env.REDIS_STREAM_RAW || 'stream:logs:raw',
   consumerGroup: process.env.REDIS_CONSUMER_GROUP || 'group:parsers',
   archiverConsumerGroup: process.env.REDIS_ARCHIVER_CONSUMER_GROUP || 'group:archiver',
-  maxStreamLen: 1_000_000,
-  // Default 200k is well below MAXLEN (1,000,000) to leave an 800k headroom buffer:
-  // backpressure pauses new ingestion before MAXLEN silently trims unprocessed logs
-  // or Redis reaches its 512MB noeviction memory cap.
+  // Backpressure pauses ingestion before Redis hits its 512MB noeviction memory cap;
+  // watermark-safe XTRIM MINID ~ in services/archiver handles stream reclamation once both groups consume entries.
   streamMaxBacklog: Number(process.env.STREAM_MAX_BACKLOG ?? 200_000),
   backpressureRetryAfterSeconds: Number(process.env.BACKPRESSURE_RETRY_AFTER_SECONDS ?? 5)
 } as const;

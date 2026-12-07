@@ -76,3 +76,56 @@ class ReadOnlySqlSandbox:
             """,
             (start_ts, end_ts, limit),
         )
+
+    def fetch_service_baseline_stats(
+        self,
+        service_name: str,
+        detected_at: datetime,
+        window_minutes: int = 10,
+        baseline_minutes: int = 60,
+    ) -> dict[str, Any]:
+        """Read-only aggregation comparing baseline rate prior to incident against window context."""
+        inc_start = detected_at.astimezone(timezone.utc) - timedelta(minutes=window_minutes)
+        base_start = detected_at.astimezone(timezone.utc) - timedelta(minutes=baseline_minutes)
+        rows = self.query(
+            """
+            SELECT
+              COUNT(*)::int AS baseline_logs,
+              COUNT(*) FILTER (WHERE level IN ('ERROR', 'FATAL'))::int AS baseline_errors,
+              COUNT(DISTINCT hostname)::int AS baseline_hosts,
+              COUNT(DISTINCT event_template)::int AS baseline_templates
+            FROM logs_normalized
+            WHERE service_name = %s
+              AND ingested_at >= %s
+              AND ingested_at < %s
+            """,
+            (service_name, base_start, inc_start),
+        )
+        return dict(rows[0]) if rows else {"baseline_logs": 0, "baseline_errors": 0, "baseline_hosts": 0, "baseline_templates": 0}
+
+    def fetch_template_prevalence(
+        self,
+        templates: list[str],
+        service_name: str,
+        detected_at: datetime,
+        baseline_minutes: int = 60,
+    ) -> dict[str, int]:
+        """Counts how many times suspicious event_templates already appeared in baseline normal traffic."""
+        clean_templates = [t for t in templates if t][:10]
+        if not clean_templates:
+            return {}
+        cutoff = detected_at.astimezone(timezone.utc) - timedelta(minutes=5)
+        since = detected_at.astimezone(timezone.utc) - timedelta(minutes=baseline_minutes)
+        rows = self.query(
+            """
+            SELECT event_template, COUNT(*)::int AS cnt
+            FROM logs_normalized
+            WHERE service_name = %s
+              AND event_template = ANY(%s)
+              AND ingested_at >= %s
+              AND ingested_at < %s
+            GROUP BY event_template
+            """,
+            (service_name, clean_templates, since, cutoff),
+        )
+        return {str(r["event_template"]): int(r["cnt"]) for r in rows if r.get("event_template")}

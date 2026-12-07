@@ -47,29 +47,54 @@ class AnomalyRepository:
         last_event_id: str,
         last_id: str,
         settle_delay_sec: float = 0.5,
+        watermark_event_id: str | None = None,
+        watermark_inclusive: bool = True,
         limit: int = 5_000,
     ) -> list[dict[str, Any]]:
         c_ms, c_seq = _parse_stream_id(last_event_id)
         with self._connect() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
-            cur.execute(
-                """
-                WITH ordered AS (
-                  SELECT
-                    id::text AS id, event_id, timestamp, ingested_at, service_name, hostname, level, message, event_template,
-                    CASE WHEN event_id ~ '^[0-9]+-[0-9]+$' THEN split_part(event_id, '-', 1)::bigint ELSE 0 END AS s_ms,
-                    CASE WHEN event_id ~ '^[0-9]+-[0-9]+$' THEN split_part(event_id, '-', 2)::bigint ELSE 0 END AS s_seq
-                  FROM logs_normalized
-                  WHERE ingested_at >= %s
-                    AND ingested_at <= NOW() - make_interval(secs => %s)
+            if watermark_event_id:
+                w_ms, w_seq = _parse_stream_id(watermark_event_id)
+                seq_cmp = "s_seq <= %s" if watermark_inclusive else "s_seq < %s"
+                cur.execute(
+                    f"""
+                    WITH ordered AS (
+                      SELECT
+                        id::text AS id, event_id, timestamp, ingested_at, service_name, hostname, level, message, event_template,
+                        CASE WHEN event_id ~ '^[0-9]+-[0-9]+$' THEN split_part(event_id, '-', 1)::bigint ELSE 0 END AS s_ms,
+                        CASE WHEN event_id ~ '^[0-9]+-[0-9]+$' THEN split_part(event_id, '-', 2)::bigint ELSE 0 END AS s_seq
+                      FROM logs_normalized
+                      WHERE ingested_at >= %s
+                    )
+                    SELECT id, event_id, timestamp, ingested_at, service_name, hostname, level, message, event_template
+                    FROM ordered
+                    WHERE (s_ms > %s OR (s_ms = %s AND (s_seq > %s OR (s_seq = %s AND id > %s))))
+                      AND (s_ms < %s OR (s_ms = %s AND {seq_cmp}))
+                    ORDER BY s_ms ASC, s_seq ASC, id ASC
+                    LIMIT %s
+                    """,
+                    (since_ingested_at, c_ms, c_ms, c_seq, c_seq, last_id, w_ms, w_ms, w_seq, limit),
                 )
-                SELECT id, event_id, timestamp, ingested_at, service_name, hostname, level, message, event_template
-                FROM ordered
-                WHERE (s_ms > %s OR (s_ms = %s AND (s_seq > %s OR (s_seq = %s AND id > %s))))
-                ORDER BY s_ms ASC, s_seq ASC, id ASC
-                LIMIT %s
-                """,
-                (since_ingested_at, max(0.0, settle_delay_sec), c_ms, c_ms, c_seq, c_seq, last_id, limit),
-            )
+            else:
+                cur.execute(
+                    """
+                    WITH ordered AS (
+                      SELECT
+                        id::text AS id, event_id, timestamp, ingested_at, service_name, hostname, level, message, event_template,
+                        CASE WHEN event_id ~ '^[0-9]+-[0-9]+$' THEN split_part(event_id, '-', 1)::bigint ELSE 0 END AS s_ms,
+                        CASE WHEN event_id ~ '^[0-9]+-[0-9]+$' THEN split_part(event_id, '-', 2)::bigint ELSE 0 END AS s_seq
+                      FROM logs_normalized
+                      WHERE ingested_at >= %s
+                        AND ingested_at <= NOW() - make_interval(secs => %s)
+                    )
+                    SELECT id, event_id, timestamp, ingested_at, service_name, hostname, level, message, event_template
+                    FROM ordered
+                    WHERE (s_ms > %s OR (s_ms = %s AND (s_seq > %s OR (s_seq = %s AND id > %s))))
+                    ORDER BY s_ms ASC, s_seq ASC, id ASC
+                    LIMIT %s
+                    """,
+                    (since_ingested_at, max(0.0, settle_delay_sec), c_ms, c_ms, c_seq, c_seq, last_id, limit),
+                )
             return [dict(r) for r in cur.fetchall()]
 
     def backfill_event_templates(self, rows: list[tuple[str, str, datetime]]) -> None:

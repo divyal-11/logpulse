@@ -157,10 +157,21 @@ def test_detector_loop_cursor_keeps_stream_order_lookback():
     captured = {}
 
     class StubRepo:
-        def fetch_logs_after_cursor(self, since_ingested_at, last_event_id, last_id, settle_delay_sec=0.5, limit=5000):
+        def fetch_logs_after_cursor(
+            self,
+            since_ingested_at,
+            last_event_id,
+            last_id,
+            settle_delay_sec=0.5,
+            watermark_event_id=None,
+            watermark_inclusive=True,
+            limit=5000,
+        ):
             captured["since"] = since_ingested_at
             captured["last_event_id"] = last_event_id
             captured["settle_delay_sec"] = settle_delay_sec
+            captured["watermark_event_id"] = watermark_event_id
+            captured["watermark_inclusive"] = watermark_inclusive
             t_base = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
             return [
                 {"id": "a1", "event_id": "1000-0", "ingested_at": t_base + timedelta(seconds=45), "timestamp": t_base, "service_name": "api", "message": "ok", "level": "INFO", "event_template": "ok"},
@@ -179,14 +190,36 @@ def test_detector_loop_cursor_keeps_stream_order_lookback():
         enable_loop=False,
         incident_cooldown_sec=30,
         settle_delay_sec=0.5,
+        redis_url="",
+        redis_stream_raw="stream:logs:raw",
+        redis_parser_group="group:parsers",
     )
-    loop = DetectorLoop(cfg, StubRepo(), {"engine": AnomalyModelEngine()})  # type: ignore[arg-type]
+    from src.watermark import compute_contiguous_watermark
+
+    class StubWatermark:
+        def get_watermark(self):
+            return compute_contiguous_watermark(
+                [{"name": "group:parsers", "pending": 1, "last-delivered-id": "3000-0"}],
+                {"pending": 1, "min": "2500-0"},
+                "group:parsers",
+            )
+
+    loop = DetectorLoop(cfg, StubRepo(), {"engine": AnomalyModelEngine()}, watermark_provider=StubWatermark())  # type: ignore[arg-type]
     loop.reset_cursor(datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc))
     loop.step_once()
 
     assert captured["settle_delay_sec"] == 0.5
+    assert captured["watermark_event_id"] == "2500-0"
+    assert captured["watermark_inclusive"] is False
     assert loop._cursor_event_id == "2000-0"
     assert loop._cursor_id == "b2"
     # Safe floor retains 30s lookback behind newest ingested_at (45s -> 15s) instead of advancing to 45s.
     assert loop._cursor_ts == datetime(2026, 1, 1, 12, 0, 15, tzinfo=timezone.utc)
+
+    # Empty PEL allows inclusive advancement up to last-delivered-id
+    assert compute_contiguous_watermark(
+        [{"name": "group:parsers", "pending": 0, "last-delivered-id": "3000-0"}],
+        {"pending": 0, "min": None},
+        "group:parsers",
+    ) == ("3000-0", True)
 
