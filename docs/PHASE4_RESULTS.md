@@ -51,15 +51,31 @@ Run with [`scripts/test-phase4-anomaly.ts`](../scripts/test-phase4-anomaly.ts) a
 
 ---
 
-## 4. Future Hardening Options (Easy Extensions Later)
+## 4. Real Public LogHub Dataset Evaluation (`data/loghub/`)
 
-1. Per-`service_name` models/scalers so high-volume and low-volume services don't share one `total_logs` distribution.
-2. Persistent PostgreSQL cursor checkpoint + overlapping sliding windows across restarts.
-3. Evaluation on external public LogHub HDFS/BGL datasets.
+Downloaded `6,000` real system log lines from [`logpai/loghub`](https://github.com/logpai/loghub) into [`data/loghub/`](../data/loghub): [`HDFS_2k.log`](../data/loghub/HDFS_2k.log) (`2,000` lines), [`OpenSSH_2k.log`](../data/loghub/OpenSSH_2k.log) (`2,000` lines), and labeled supercomputer traces [`BGL_2k.log`](../data/loghub/BGL_2k.log) (`2,000` lines, `143` labeled anomaly lines). Added RFC 3164 BSD syslog support in [`syslog.parser.ts`](../services/parser-workers/src/parsers/syslog.parser.ts) and LogHub BGL parsing in [`bgl.parser.ts`](../services/parser-workers/src/parsers/bgl.parser.ts).
+
+* **Offline Drain3 + Labeled `BGL_2k.log` Benchmark ([`eval_loghub.py`](../services/anomaly-detector/scripts/eval_loghub.py)):**
+  * **Drain3 unique templates extracted:** `HDFS_2k` = **`14`** templates; `OpenSSH_2k` = **`17`** templates; `BGL_2k` = **`105`** templates.
+  * **Unsupervised `BGL_2k.log` (`20`-log windows):** Trained only on the first `43` clean normal windows (`48` templates, `116` bigrams) with zero anomalies shown; evaluated on `29` held-out clean normal windows and `28` windows containing ground-truth labeled BGL failures:
+    * **`TP = 23`, `FN = 5`, `FP = 22`, `TN = 7` -> `Recall = 0.8214` (`82.1%`), `Precision = 0.5111`, `F1 = 0.6301`**
+    * *Why `22` false positives on held-out `BGL_2k` normal windows:* Later chronological normal windows introduced `57` new benign hardware/kernel templates (`105` total vs `48` in the early training window), demonstrating real-world concept drift when training strictly on a small early slice.
+* **Live 6,000-Log Pipeline Replay (`pnpm replay:loghub`, [`replay-loghub.ts`](../scripts/replay-loghub.ts)):**
+  * Replayed all **`6,000` real LogHub entries** (`2,000` HDFS, `2,000` OpenSSH, `2,000` BGL) through `ingest-api -> Redis -> parser-workers -> logs_normalized`:
+    * Stored **`6,000 / 6,000`** rows (`2,000 HDFS`, `2,000 RFC5424_SYSLOG`, `2,000 CUSTOM_TEXT`), **`0` dead-lettered**.
+    * Baseline trained on `16` clean HDFS+BGL windows (`55` templates, `178` bigrams) and flagged **`Sequence/Distribution Anomaly on loghub-bgl`** (`severity=HIGH`, `anomaly_score=0.653`).
 
 ---
 
-## 5. Reproduction Steps
+## 5. Future Hardening Options (Easy Extensions Later)
+
+1. Per-`service_name` models/scalers so high-volume and low-volume services don't share one `total_logs` distribution.
+2. Persistent PostgreSQL cursor checkpoint + overlapping sliding windows across restarts.
+3. Adaptive/rolling retraining to handle unseen-template drift across longer multi-week BGL traces.
+
+---
+
+## 6. Reproduction Steps
 
 ```powershell
 # 1. Build anomaly-detector container and run pytest unit + eval tests
@@ -68,4 +84,8 @@ docker compose run --rm --no-deps anomaly-detector pytest -v -s
 
 # 2. Run live containerized end-to-end Phase 4 test
 pnpm test:phase4:anomaly
+
+# 3. Evaluate on real LogHub files in data/loghub/ & replay live
+docker compose run --rm --no-deps -v "${PWD}/data/loghub:/data/loghub:ro" anomaly-detector python scripts/eval_loghub.py /data/loghub
+pnpm replay:loghub
 ```

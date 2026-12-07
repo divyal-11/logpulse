@@ -195,9 +195,10 @@ Traditional monitoring looks only for the word `"ERROR"`. In **Phase 4** ([`serv
 1. **Stripping Random Variables (`Drain3`):** `Drain3` turns variable details (IPs, UUIDs, numbers, HDFS block IDs) into clean reusable templates (`<IP>`, `<BLK>`, `<NUM>`) and saves them back onto `logs_normalized.event_template`.
 2. **Reading Logs in Exact Arrival Order:** Because 500-row micro-batches share one database insert timestamp (`ingested_at`), sorting by random UUID `id` scrambled event order during training (`known_bigrams = 36`). Sorting instead by `(ingested_at, stream_ms, stream_seq)` kept exact arrival order (`known_bigrams = 6`), allowing sequence-transition detection to work cleanly.
 3. **Scoring Window Rhythm (`IsolationForest`):** Every window measures 9 numbers: log volume, distinct templates, unseen templates, template entropy, `WARN`/`ERROR` ratios, host count, max repeat burst, and novel template-to-template transitions (`seq_bigram_novelty`), persisted in the `anomaly_models` Docker volume (`/models/logpulse_iforest.joblib`).
-4. **Measured Results (`pytest` + `pnpm test:phase4:anomaly`):**
-   * Offline evaluation (`20` normal windows + `15` known-template order swap, brute-force, and error-flood windows): **`TP = 15, FP = 0, precision = 1.000, recall = 1.000, F1 = 1.000`**.
-   * Live Compose pipeline: trained on `8` windows (`6` templates, `6` normal bigrams), normal stream gave **`0` false alarms** (`score = 0.45`), a known-template out-of-order `INFO` sequence scored **`0.73`** (`seq_bigram_novelty = 0.8`), and an `80`-log unseen `INFO` flood created a **`CRITICAL`** `incident_reports` row (`score = 0.8`, `25` cited logs) in **`1,114 ms`**.
+4. **Offline & Live Benchmark Results (`pytest` + `pnpm test:phase4:anomaly` + `data/loghub/`):**
+     * Offline synthetic eval (`20` normal + `15` anomaly windows): **`precision = 1.000`, `recall = 1.000`, `F1 = 1.000`**.
+     * **Real LogHub data (`data/loghub/`, `6,000` lines):** Drain3 distilled `2,000` `HDFS` lines into **`14` templates**, `2,000` `OpenSSH` lines into **`17` templates**, and `2,000` `BGL` lines into **`105` templates**. Unsupervised evaluation on labeled `BGL_2k.log` (`28` anomaly windows, `29` held-out normal windows) achieved **`Recall = 0.8214`** (`23/28` caught, `Precision = 0.5111`, `F1 = 0.6301` due to benign template drift later in the trace), and all **`6,000/6,000`** real LogHub logs ingested live with **`0` dead-lettered**.
+     * Live Compose E2E (`checkout-api`): clean traffic gave **`0` false alarms** (`score = 0.45`), known-template order swap scored **`0.73`**, and an `80`-log unseen `INFO` flood created a **`CRITICAL`** incident (`score = 0.8`) in **`1,114 ms`**.
 
 ---
 

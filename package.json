@@ -31,6 +31,7 @@
     "test:phase5:triage": "tsx scripts/test-phase5-triage.ts",
     "demo:seed": "tsx scripts/seed-demo.ts",
     "test:phase6:web": "tsx scripts/test-phase6-web.ts",
+    "replay:loghub": "tsx scripts/replay-loghub.ts",
     "lint": "pnpm -r run lint",
     "typecheck": "pnpm -r run typecheck",
     "clean": "pnpm -r exec rimraf dist .turbo"

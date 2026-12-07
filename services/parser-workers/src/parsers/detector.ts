@@ -2,6 +2,7 @@ import { parseJsonLog } from './json.parser.js';
 import { parseSyslog } from './syslog.parser.js';
 import { parseHdfsLog } from './hdfs.parser.js';
 import { parseNginxLog } from './nginx.parser.js';
+import { parseBglLog } from './bgl.parser.js';
 import type { ParseResult } from './types.js';
 
 export function detectAndParse(raw: string, fallbackTimestampMs: number): ParseResult {
@@ -13,13 +14,19 @@ export function detectAndParse(raw: string, fallbackTimestampMs: number): ParseR
     if (res.success) return res;
   }
 
-  // 2. Syslog RFC 5424 Heuristic
-  if (trimmed.startsWith('<') && trimmed.includes('>')) {
+  // 2. Syslog Heuristic (RFC 5424 <PRI>... or RFC 3164 "Mon DD HH:MM:SS ...")
+  if ((trimmed.startsWith('<') && trimmed.includes('>')) || /^[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+/.test(trimmed)) {
     const res = parseSyslog(trimmed, fallbackTimestampMs);
     if (res.success) return res;
   }
 
-  // 3. HDFS Cluster Log Heuristic: YYMMDD HHMMSS
+  // 3. LogHub BlueGene/L (BGL) Supercomputer Log Heuristic
+  if (/^\S+\s+\d{9,12}\s+\d{4}\.\d{2}\.\d{2}\s+/.test(trimmed)) {
+    const res = parseBglLog(trimmed, fallbackTimestampMs);
+    if (res.success) return res;
+  }
+
+  // 4. HDFS Cluster Log Heuristic: YYMMDD HHMMSS
   if (/^\d{6}\s+\d{6}\s+\d+/.test(trimmed)) {
     const res = parseHdfsLog(trimmed, fallbackTimestampMs);
     if (res.success) return res;

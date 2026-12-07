@@ -106,4 +106,28 @@ describe('LogPulse Universal Parsers & Detector', () => {
       expect(result.reason).toBe('unparseable_format');
     }
   });
+
+  it('parses real LogHub OpenSSH RFC 3164 and BGL supercomputer formats', () => {
+    const ssh = parseStreamEntry(
+      STREAM_ID,
+      'Dec 10 06:55:48 LabSZ sshd[24200]: Failed password for invalid user webmaster from 173.234.31.186 port 38926 ssh2'
+    );
+    expect(ssh.success).toBe(true);
+    if (ssh.success) {
+      expect(ssh.data.format).toBe('RFC5424_SYSLOG');
+      expect(ssh.data.level).toBe('WARN');
+      expect(ssh.data.attributes).toMatchObject({ hostname: 'LabSZ', app_name: 'sshd', syslog_variant: 'RFC3164' });
+    }
+
+    const bgl = parseStreamEntry(
+      STREAM_ID,
+      'APPREAD 1117869872 2005.06.04 R04-M1-N4-I:J18-U11 2005-06-04-00.24.32.432192 R04-M1-N4-I:J18-U11 RAS APP FATAL ciod: failed to read message prefix'
+    );
+    expect(bgl.success).toBe(true);
+    if (bgl.success) {
+      expect(bgl.data.format).toBe('CUSTOM_TEXT');
+      expect(bgl.data.level).toBe('FATAL');
+      expect(bgl.data.attributes).toMatchObject({ hostname: 'R04-M1-N4-I:J18-U11', bgl_label: 'APPREAD', is_bgl_anomaly: true });
+    }
+  });
 });
