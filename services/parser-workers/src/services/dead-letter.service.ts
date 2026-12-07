@@ -22,6 +22,7 @@ export async function sendToDeadLetter(input: DeadLetterInput): Promise<void> {
     'stream_id', message.streamId,
     'id', message.id,
     'service_name', message.service_name,
+    'payload', JSON.stringify(message),
     'raw', message.raw,
     'reason', reason,
     'error_message', errorMessage,

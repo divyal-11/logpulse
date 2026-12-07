@@ -134,7 +134,25 @@ If a log has no date written on it, what time was it?
 
 ---
 
-## Chapter 5: How to Explain This Project in an Interview (60 Seconds)
+## Chapter 5: What Did We Code in Step 3 & Step 4? (The Workers + The Janitor)
+
+Now that the translators work, we needed workers to actually pick up boxes from the Redis holding pen, save them into PostgreSQL, and rescue unfinished work if a worker crashes.
+
+### Step 3: The Assembly Line Worker (`worker.service.ts` + `sink.service.ts`)
+1. **Shared Team (`group:parsers`):** Multiple workers join the same Redis Consumer Group so they split the boxes without grabbing the same box twice. Each worker wears a name badge (`hostname + PID`).
+2. **Save Before Ticking Off ("Ack After Store"):** A worker pulls a batch of logs (`XREADGROUP`), translates them, saves them into PostgreSQL (`INSERT ... ON CONFLICT DO NOTHING`), and **only after** Postgres says *"Saved!"* does the worker tick the box off as finished (`XACK`).
+3. **Polite Shutdown (`SIGTERM`):** If we stop a worker to update code, it doesn't drop boxes on the floor—it finishes saving the current batch first, ticks them off, and then closes cleanly.
+
+### Step 4: The Janitor & 3-Strike Quarantine (`janitor.service.ts` + `recovery.service.ts`)
+What happens if a worker suddenly loses power halfway through a batch?
+* Because the dead worker never ticked off (`XACK`) those logs, Redis keeps them on a **"Pending List" (`XPENDING`)**.
+* **The Janitor Loop (`XAUTOCLAIM`):** Every **30 seconds**, a background janitor checks if any box has been sitting unclaimed for more than **60 seconds**. If so, the janitor steals it (`XAUTOCLAIM`) and gives it to a healthy worker to retry.
+* **The 3-Strike Poison-Pill Rule:** What if a cursed log keeps crashing every worker that touches it? Instead of letting it crash the factory forever, the janitor checks Redis's attempt counter (`XPENDING`). After **3 failed deliveries**, the janitor declares it a **poison pill**, moves the original payload + error message + stack trace into the quarantine bin (`stream:logs:dead-letter`), and ticks it off the main line.
+* **Batch Failure Isolation ("Don't Punish Good Boxes for One Bad Box"):** Before saving a batch, each log is double-checked against our strict rulebook (`NormalizedLogSchema`). And if PostgreSQL still rejects a batch because of 1 sneaky bad row inside a batch of 50, the worker splits the batch in half and retries recursively—saving and ticking off all 49 good logs immediately, while leaving *only* that 1 bad log for the janitor to retry and quarantine.
+
+---
+
+## Chapter 6: How to Explain This Project in an Interview (60 Seconds)
 
 When anyone asks: *"What is LogPulse?"*, tell them this:
 

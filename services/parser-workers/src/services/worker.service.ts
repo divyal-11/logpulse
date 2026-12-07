@@ -30,9 +30,9 @@ export class ConsumerWorker {
       if (entries.length === 0) continue;
 
       const messages = entries.map(([id, fields]) => decodeStreamEntry(id, fields));
-      this.inFlight = processBatch(messages, this.sink).then(({ stored, deadLettered }) => {
-        if (stored > 0 || deadLettered > 0) {
-          console.log(`[Worker] Processed batch: stored=${stored}, deadLettered=${deadLettered}`);
+      this.inFlight = processBatch(messages, this.sink).then(({ stored, deadLettered, failed }) => {
+        if (stored > 0 || deadLettered > 0 || failed > 0) {
+          console.log(`[Worker] Processed batch: stored=${stored}, deadLettered=${deadLettered}, failed=${failed}`);
         }
       });
       await this.inFlight;
