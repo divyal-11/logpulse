@@ -151,6 +151,11 @@ What happens if a worker suddenly loses power halfway through a batch?
 * **Batch Failure Isolation ("Don't Punish Good Boxes for One Bad Box"):** Before saving a batch, each log is double-checked against our strict rulebook (`NormalizedLogSchema`). And if PostgreSQL still rejects a batch because of 1 sneaky bad row inside a batch of 50, the worker splits the batch in half and retries recursively—saving and ticking off all 49 good logs immediately, while leaving *only* that 1 bad log for the janitor to retry and quarantine.
 * **Data Errors vs. Transient Outages ("Don't Throw Away Good Boxes If the Warehouse Door Is Locked"):** If the database is temporarily down or restarting (`ECONNREFUSED`, network timeout, pool full), that is a **transient outage**, not a bad log! So the worker does **not** split the batch and does **not** count it toward the 3-strike quarantine. Instead, it logs one clear message, pauses with exponential backoff (up to 30 seconds), and retries the whole batch once Postgres is back—and the janitor knows never to throw away logs whose last failure was transient.
 
+### Step 5: Front-Gate Backpressure (`backpressure.middleware.ts` + `backlog.service.ts`)
+What happens if all workers fall behind and the Redis holding pen starts filling up?
+* Earlier, we set `MAXLEN ~ 1,000,000` on Redis as an emergency memory safety net. Relying on that alone would silently push old, unprocessed boxes off the back of the conveyor belt—or hit our 512MB RAM wall (`noeviction`) and crash!
+* **The Solution:** Before letting new trucks unload into Redis, the Ingest API checks how many boxes are waiting (`lag + pending`, cached for 1 second so we don't bother Redis on every single request). If the queue passes **200,000 logs**, the front gate politely holds up a **"503 Busy — Try Again in 5 Seconds" (`Retry-After`)** sign *before* counting against the sender's rate limit!
+
 ---
 
 ## Chapter 6: How to Explain This Project in an Interview (60 Seconds)

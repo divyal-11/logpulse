@@ -9,6 +9,8 @@ export async function produceBatch(payload: IngestPayload) {
   const receivedAt = new Date().toISOString();
 
   for (const rawLog of payload.raw_logs) {
+    // MAXLEN ~ 1,000,000 is only a last-resort memory safety net, not flow control;
+    // primary flow control is enforced by the backpressure middleware (STREAM_MAX_BACKLOG).
     pipeline.xadd(
       config.streamKey,
       'MAXLEN',
