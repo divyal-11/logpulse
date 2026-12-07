@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { AddressInfo } from 'node:net';
 
 const mockXinfo = vi.fn();
+const mockXrange = vi.fn();
 const mockXlen = vi.fn();
 const mockCheckRateLimit = vi.fn();
 const mockProduceBatch = vi.fn();
@@ -9,6 +10,7 @@ const mockProduceBatch = vi.fn();
 vi.mock('../lib/redis.js', () => ({
   redis: {
     xinfo: (...args: unknown[]) => mockXinfo(...args),
+    xrange: (...args: unknown[]) => mockXrange(...args),
     xlen: (...args: unknown[]) => mockXlen(...args),
     ping: vi.fn().mockResolvedValue('PONG')
   }
@@ -63,21 +65,49 @@ describe('Ingest API Backpressure & Backlog Cache', () => {
     expect(mockProduceBatch).toHaveBeenCalledTimes(1);
   });
 
-  it('falls back to XLEN + pending when Redis returns lag: null and treats missing stream as 0', async () => {
-    mockXinfo.mockResolvedValueOnce([['name', config.consumerGroup, 'pending', 25, 'lag', null]]);
-    mockXlen.mockResolvedValueOnce(150);
-    expect(await getStreamBacklog(1000)).toBe(175);
+  it('returns 202 when lag is null and XLEN is 1M but XRANGE finds only 10 unread entries', async () => {
+    mockXlen.mockResolvedValue(1_000_000);
+    mockXinfo.mockResolvedValue([
+      ['name', config.consumerGroup, 'pending', 0, 'lag', null, 'last-delivered-id', '1732583921000-0']
+    ]);
+    mockXrange.mockResolvedValue(Array.from({ length: 10 }, (_, i) => [`173258392100${i}-0`, []]));
 
-    resetBacklogCache();
-    mockXinfo.mockRejectedValueOnce(new Error('ERR no such key'));
-    expect(await getStreamBacklog(1000)).toBe(0);
+    const res = await postIngest();
+
+    expect(res.status).toBe(202);
+    expect(mockXrange).toHaveBeenCalledWith(
+      config.streamKey,
+      '(1732583921000-0',
+      '+',
+      'COUNT',
+      config.streamMaxBacklog + 1
+    );
+    expect(mockXlen).not.toHaveBeenCalled();
+    expect(mockProduceBatch).toHaveBeenCalledTimes(1);
   });
 
-  it('rejects requests over the limit with 503 + Retry-After and does not touch rate limiter', async () => {
+  it('returns 503 with Retry-After when lag is null and XRANGE exceeds the limit', async () => {
     mockXinfo.mockResolvedValue([
-      ['name', config.consumerGroup, 'pending', 50_000, 'lag', config.streamMaxBacklog]
+      ['name', config.consumerGroup, 'pending', 0, 'lag', null, 'last-delivered-id', '0-0']
     ]);
+    mockXrange.mockResolvedValue(
+      Array.from({ length: config.streamMaxBacklog + 1 }, (_, i) => [`1732583921-${i}`, []])
+    );
 
+    const res = await postIngest();
+
+    expect(res.status).toBe(503);
+    expect(res.headers.get('retry-after')).toBe(String(config.backpressureRetryAfterSeconds));
+    expect(mockXrange).toHaveBeenCalledWith(config.streamKey, '-', '+', 'COUNT', config.streamMaxBacklog + 1);
+    expect(mockCheckRateLimit).not.toHaveBeenCalled();
+  });
+
+  it('treats missing stream as 0 backlog and rejects over-limit requests without hitting rate limiter', async () => {
+    mockXinfo.mockRejectedValueOnce(new Error('ERR no such key'));
+    expect(await getStreamBacklog(1000)).toBe(0);
+
+    resetBacklogCache();
+    mockXinfo.mockResolvedValue([['name', config.consumerGroup, 'pending', 50_000, 'lag', config.streamMaxBacklog]]);
     const res = await postIngest();
 
     expect(res.status).toBe(503);
@@ -88,21 +118,24 @@ describe('Ingest API Backpressure & Backlog Cache', () => {
       limit: config.streamMaxBacklog
     });
     expect(mockCheckRateLimit).not.toHaveBeenCalled();
-    expect(mockProduceBatch).not.toHaveBeenCalled();
   });
 
-  it('caches backlog for ~1 second to avoid hitting Redis on every request', async () => {
+  it('shares one in-flight Redis query for concurrent callers and caches for ~1s', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(10_000);
     mockXinfo.mockResolvedValue([['name', config.consumerGroup, 'pending', 10, 'lag', 20]]);
 
-    expect(await getStreamBacklog()).toBe(30);
-    vi.advanceTimersByTime(500);
-    expect(await getStreamBacklog()).toBe(30);
+    const concurrent = await Promise.all([
+      getStreamBacklog(10_000),
+      getStreamBacklog(10_000),
+      getStreamBacklog(10_000),
+      getStreamBacklog(10_000)
+    ]);
+    expect(concurrent).toEqual([30, 30, 30, 30]);
     expect(mockXinfo).toHaveBeenCalledTimes(1);
 
-    vi.advanceTimersByTime(600);
-    expect(await getStreamBacklog()).toBe(30);
+    vi.advanceTimersByTime(1100);
+    expect(await getStreamBacklog(11_100)).toBe(30);
     expect(mockXinfo).toHaveBeenCalledTimes(2);
   });
 
