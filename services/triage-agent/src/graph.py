@@ -23,6 +23,9 @@ class TriageGraphState(TypedDict, total=False):
     level_counts: dict[str, int]
     affected_hosts: list[str]
     mitre_attack_technique: str
+    triage_confidence: str
+    abstained: bool
+    evidence_indicators: list[str]
     root_cause_summary: str
     proposed_mitigation: list[str]
     status: str
@@ -103,14 +106,26 @@ class TriageWorkflow:
         hosts = ", ".join(state.get("affected_hosts") or ["unknown-host"])
         levels = state.get("level_counts") or {}
 
-        corr = correlate_mitre_attack(messages=messages, patterns=patterns, title=title)
+        corr = correlate_mitre_attack(
+            messages=messages,
+            patterns=patterns,
+            title=title,
+            evidence_count=len(logs),
+        )
+        indicators_str = ", ".join(corr.matched_indicators) if corr.matched_indicators else "none"
+        verdict = "ABSTAINED" if corr.abstained else "CORRELATED"
         summary = (
-            f"{corr.hypothesis} Service={service}; hosts=[{hosts}]; "
-            f"evidence_logs={len(logs)}; levels={levels}; "
+            f"[{verdict} | Confidence: {corr.confidence}] {corr.hypothesis} "
+            f"Observed evidence: service={service}; hosts=[{hosts}]; "
+            f"evidence_logs={len(logs)}; cited_ids={len(state.get('cited_log_ids') or [])}; "
+            f"levels={levels}; indicators=[{indicators_str}]; "
             f"top_pattern=\"{patterns[0] if patterns else 'n/a'}\"."
         )
         return {
             "mitre_attack_technique": corr.technique,
+            "triage_confidence": corr.confidence,
+            "abstained": corr.abstained,
+            "evidence_indicators": corr.matched_indicators,
             "proposed_mitigation": corr.mitigations,
             "root_cause_summary": summary,
         }

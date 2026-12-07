@@ -28,6 +28,7 @@ export const archiverConfig = {
   blockMs: Math.min(configuredBlockMs, flushIntervalMs),
   janitorIntervalMs: Number(process.env.ARCHIVER_JANITOR_INTERVAL_MS) || 60_000,
   janitorMinIdleMs,
+  safeTrimMinLen: Number(process.env.ARCHIVER_SAFE_TRIM_MIN_LEN) || 10_000,
   // TEST-ONLY FAULT HOOK (off by default): exits right after S3 PutObject succeeds and before XACK.
   testFaultAfterUploadBeforeAck: process.env.ARCHIVER_TEST_FAULT_AFTER_UPLOAD_BEFORE_XACK === 'true'
 } as const;

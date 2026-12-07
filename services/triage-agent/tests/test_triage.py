@@ -139,3 +139,51 @@ def test_fastapi_triage_and_review_endpoints(monkeypatch):
     assert review_res.status_code == 200
     assert review_res.json()["status"] == "DISMISSED"
     assert review_res.json()["approved_by"] == "oncall-01"
+
+
+def test_mitre_abstains_on_empty_or_weak_unmatched_evidence():
+    empty_corr = correlate_mitre_attack(messages=[], patterns=[], title="Unknown Spike", evidence_count=0)
+    assert empty_corr.abstained is True
+    assert empty_corr.confidence == "LOW"
+    assert empty_corr.technique == "UNMAPPED - Insufficient Evidence"
+
+    sparse_corr = correlate_mitre_attack(
+        messages=["Heartbeat ok", "Cache refreshed"],
+        patterns=["Heartbeat ok"],
+        title="Minor shift",
+        evidence_count=2,
+    )
+    assert sparse_corr.abstained is True
+    assert sparse_corr.confidence == "LOW"
+    assert sparse_corr.matched_indicators == []
+
+    high_corr = correlate_mitre_attack(
+        messages=[f"Unexpected shadow token exfiltration slice {i}" for i in range(6)],
+        patterns=[],
+        title="Anomaly",
+        evidence_count=6,
+    )
+    assert high_corr.abstained is False
+    assert high_corr.confidence == "HIGH"
+    assert "shadow" in high_corr.matched_indicators
+
+
+def test_langgraph_abstention_on_missing_evidence_preserves_uncertainty():
+    class EmptySandbox:
+        def health_check(self) -> bool:
+            return True
+
+        def fetch_surrounding_logs(self, cited_log_ids, detected_at, window_minutes=10, limit=60):
+            return []
+
+    repo = FakeRepo()
+    wf = TriageWorkflow(sandbox=EmptySandbox(), repo=repo)  # type: ignore[arg-type]
+    inc_id = "99999999-9999-4999-8999-999999999999"
+
+    paused = wf.run_triage(repo.store[inc_id])
+    assert paused["status"] == "AWAITING_APPROVAL"
+    assert paused["abstained"] is True
+    assert paused["triage_confidence"] == "LOW"
+    assert repo.store[inc_id]["mitre_attack_technique"] == "UNMAPPED - Insufficient Evidence"
+    assert "[ABSTAINED | Confidence: LOW]" in repo.store[inc_id]["root_cause_summary"]
+    assert "INSUFFICIENT EVIDENCE" in repo.store[inc_id]["root_cause_summary"]

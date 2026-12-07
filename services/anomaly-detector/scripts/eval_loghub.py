@@ -37,6 +37,28 @@ def count_templates(lines: list[str]) -> int:
     return miner.cluster_count
 
 
+def _score_metrics(eval_normal: list[list[dict]], anom_windows: list[list[dict]], predicate) -> dict:
+    fp = sum(1 for w in eval_normal if predicate(w))
+    tn = len(eval_normal) - fp
+    tp = sum(1 for w in anom_windows if predicate(w))
+    fn = len(anom_windows) - tp
+
+    precision = tp / max(1, tp + fp)
+    recall = tp / max(1, tp + fn)
+    f1 = (2 * precision * recall) / max(1e-9, precision + recall)
+    fp_rate_per_100 = (fp / max(1, len(eval_normal))) * 100.0
+    return {
+        "TP": tp,
+        "FP": fp,
+        "TN": tn,
+        "FN": fn,
+        "precision": round(precision, 4),
+        "recall": round(recall, 4),
+        "f1": round(f1, 4),
+        "fpPer100NormalWindows": round(fp_rate_per_100, 2),
+    }
+
+
 def main():
     data_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/data/loghub")
     bgl_rows = parse_bgl(data_dir / "BGL_2k.log")
@@ -55,14 +77,12 @@ def main():
     engine = AnomalyModelEngine()
     train_info = engine.fit(train_windows, contamination=0.05)
 
-    fp = sum(1 for w in eval_normal if engine.score_window(w).is_anomaly)
-    tn = len(eval_normal) - fp
-    tp = sum(1 for w in anom_windows if engine.score_window(w).is_anomaly)
-    fn = len(anom_windows) - tp
-
-    precision = tp / max(1, tp + fp)
-    recall = tp / max(1, tp + fn)
-    f1 = (2 * precision * recall) / max(1e-9, precision + recall)
+    model_metrics = _score_metrics(eval_normal, anom_windows, lambda w: engine.score_window(w).is_anomaly)
+    baseline_metrics = _score_metrics(
+        eval_normal,
+        anom_windows,
+        lambda w: any(r["level"] in {"ERROR", "FATAL"} for r in w),
+    )
 
     report = {
         "drain3Templates": {
@@ -73,20 +93,15 @@ def main():
             "OpenSSH_2k_lines": len(ssh_lines),
             "OpenSSH_2k_uniqueTemplates": count_templates(ssh_lines),
         },
-        "bglLabeledEval": {
+        "bglChronologicalEval": {
             "totalParsedRows": len(bgl_rows),
             "groundTruthAnomalousRows": sum(1 for r in bgl_rows if r["is_anomaly"]),
             "windowSize": window_size,
             "trainNormalWindows": len(train_windows),
             "evalNormalWindows": len(eval_normal),
             "evalAnomalyWindows": len(anom_windows),
-            "TP": tp,
-            "FP": fp,
-            "TN": tn,
-            "FN": fn,
-            "precision": round(precision, 4),
-            "recall": round(recall, 4),
-            "f1": round(f1, 4),
+            "drain3IsolationForest": model_metrics,
+            "baselineErrorFatalRule": baseline_metrics,
             "trainSummary": train_info,
         },
     }

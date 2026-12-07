@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { REDIS_KEYS } from '@logpulse/schema';
 import { redis } from './redis.js';
 import { archiverConfig } from '../config/env.js';
+import { computeSafeTrimMinId, type GroupWatermarkInput } from './stream-trim.js';
 
 export interface StreamArchiveEntry {
   streamId: string;
@@ -55,4 +57,45 @@ export async function autoClaimIdleArchiverEntries(
     'COUNT',
     count
   )) as [string, [string, string[] | null][]];
+}
+
+/**
+ * Trims entries strictly older than the slowest required consumer group's acked watermark.
+ * Prevents MAXLEN from ever evicting entries still needed by group:parsers or group:archiver.
+ */
+export async function safeTrimConsumedStreamEntries(
+  requiredGroups: string[] = [REDIS_KEYS.CONSUMER_GROUP_PARSERS, archiverConfig.consumerGroup]
+): Promise<{ trimmed: number; minId: string | null }> {
+  const len = await redis.xlen(archiverConfig.streamRaw);
+  if (len <= archiverConfig.safeTrimMinLen) return { trimmed: 0, minId: null };
+
+  const rawGroups = (await redis.xinfo('GROUPS', archiverConfig.streamRaw)) as unknown[];
+  const inputs: GroupWatermarkInput[] = [];
+
+  for (const raw of rawGroups) {
+    if (!Array.isArray(raw)) continue;
+    const map: Record<string, unknown> = {};
+    for (let i = 0; i < raw.length; i += 2) map[String(raw[i])] = raw[i + 1];
+    const name = String(map.name ?? '');
+    if (!requiredGroups.includes(name)) continue;
+
+    let oldestPendingId: string | null = null;
+    if (Number(map.pending ?? 0) > 0) {
+      const pendingRows = (await redis.xpending(archiverConfig.streamRaw, name, '-', '+', 1)) as unknown[][];
+      if (Array.isArray(pendingRows) && pendingRows.length > 0 && pendingRows[0]?.[0]) {
+        oldestPendingId = String(pendingRows[0][0]);
+      }
+    }
+    inputs.push({
+      name,
+      lastDeliveredId: String(map['last-delivered-id'] ?? '0-0'),
+      oldestPendingId
+    });
+  }
+
+  const safeMinId = computeSafeTrimMinId(inputs, requiredGroups);
+  if (!safeMinId) return { trimmed: 0, minId: null };
+
+  const trimmed = await redis.xtrim(archiverConfig.streamRaw, 'MINID', '~', safeMinId);
+  return { trimmed: Number(trimmed ?? 0), minId: safeMinId };
 }

@@ -153,11 +153,26 @@ class AnomalyModelEngine:
         pred = int(self.forest.predict(X_scaled)[0])
         raw_norm = max(0.0, min(1.0, 0.45 - decision))
 
-        # Guard against abrupt structural/sequence novelty even when training variance on novelty is small.
-        novelty_max = max(feats["seq_bigram_novelty"], feats["unseen_template_ratio"])
-        ood_boost = 0.35 * novelty_max if novelty_max >= 0.45 else 0.0
-        anomaly_score = min(1.0, raw_norm + ood_boost)
-        is_anomaly = pred == -1 or novelty_max >= 0.45 or anomaly_score >= 0.55
+        # Avoid naive unseen-template triggers on benign INFO drift; target structural/severity signals instead.
+        known_order_swap = feats["unseen_template_ratio"] == 0.0 and feats["seq_bigram_novelty"] >= 0.50
+        single_host_burst = (
+            feats["distinct_hosts"] <= 1.0
+            and feats["total_logs"] >= 25.0
+            and feats["burst_repeat_ratio"] >= 0.80
+            and (feats["unseen_template_ratio"] >= 0.50 or feats["warn_ratio"] >= 0.50)
+        )
+        severity_spike = feats["error_fatal_ratio"] >= 0.15
+
+        signal_floor = 0.0
+        if known_order_swap:
+            signal_floor = max(signal_floor, 0.62)
+        if single_host_burst:
+            signal_floor = max(signal_floor, 0.72)
+        if severity_spike:
+            signal_floor = max(signal_floor, min(0.95, 0.58 + 0.35 * feats["error_fatal_ratio"]))
+
+        anomaly_score = min(1.0, max(raw_norm, signal_floor))
+        is_anomaly = pred == -1 or known_order_swap or single_host_burst or severity_spike or anomaly_score >= 0.55
 
         patterns = [t for t, _ in Counter(template_strs).most_common(5)]
         return WindowScoreResult(

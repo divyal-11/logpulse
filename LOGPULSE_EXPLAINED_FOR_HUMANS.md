@@ -98,12 +98,12 @@ LogPulse is the **Automated International Courier Hub** that fixes all three pro
 [ 6. The Detective ] (LangGraph AI Agent)  Investigates the suspicious box and writes an incident report.
 ```
 
-1. **Step 1 (Ingest API):** The fast front door. Takes the log in under 3 milliseconds and immediately tells the sender: *"Got it! You can go back to work."*
-2. **Step 2 (Redis Streams):** The giant in-memory holding pen. It can absorb 50,000 logs per second without breaking a sweat because it keeps them in lightning-fast RAM memory.
-3. **Step 3 (Parser Workers - What we just built!):** A team of assistants who pick up the weird logs (Syslog, Nginx, HDFS, JSON) and slap a clean **Universal English Sticker** on every single one.
-4. **Step 4 (PostgreSQL Database):** Instead of writing 1 log at a time, workers wait until they have 500 logs, and slide them into the database in **one single batch**. Database load drops by 95%!
-5. **Step 5 (Machine Learning Anomaly Engine):** An ML model that learns the normal heartbeat of your servers. If something strange happens (even without the word "ERROR"), it raises a flag.
-6. **Step 6 (Autonomous AI Agent):** An AI detective queries the database, correlates the problem with cybersecurity databases (MITRE ATT&CK), and drafts an incident report for human engineers to review.
+1. **Step 1 (Ingest API):** The fast front door. Validates the HTTP payload, buffers it into Redis, and immediately replies HTTP `202 Accepted`: *"Got it! You can go back to work."*
+2. **Step 2 (Redis Streams):** The in-memory holding pen. Absorbs bursts cleanly in RAM so HTTP callers never wait on disk/database writes.
+3. **Step 3 (Parser Workers):** A team of workers who pick up raw logs (Syslog, Nginx, HDFS, BGL, JSON) and normalize them into a common schema.
+4. **Step 4 (PostgreSQL Database):** Instead of writing 1 log at a time, workers buffer up to `500` logs (or `100 ms`) and insert them in a single 12-array `UNNEST` statement — cutting SQL & `XACK` round-trips by 10x relative to 50-row batches.
+5. **Step 5 (Machine Learning Anomaly Engine):** An ML model (`Drain3 + IsolationForest`) that learns normal service template & transition patterns rather than matching `"ERROR"` keywords alone.
+6. **Step 6 (Incident Triage Agent):** A LangGraph workflow backed by a read-only PostgreSQL role correlates evidence, proposes a MITRE ATT&CK mapping, and pauses for human analyst approval.
 
 ---
 
@@ -131,7 +131,7 @@ If someone sends complete gibberish (e.g. `??? @@ garbage \x00\x01`), the parser
 ### 4. The Deterministic Timestamp:
 If a log has no date written on it, what time was it? 
 * If you use "right now" (`now()`), retrying a crashed log gives it a *new* timestamp, creating duplicate records.
-* Instead, we use the millisecond stamp from the **Redis box ID**. Even if we retry 10 times, the date is 100% identical, so the database knows it's the exact same log and ignores the duplicate!
+* Instead, we use the millisecond stamp from the **Redis box ID**. That gives us **at-least-once delivery with idempotent database writes** (`INSERT ... ON CONFLICT DO NOTHING`): even if a worker crashes and retries a log multiple times, the primary/conflict key matches identically so Postgres skips the duplicate row!
 
 ---
 
@@ -159,7 +159,7 @@ What happens if all workers fall behind and the Redis holding pen starts filling
 
 ### Step 6: Live Crash & Stress Testing (`docs/PHASE2_RESULTS.md`)
 We proved the whole Phase 2 pipeline on real Docker containers (PostgreSQL 16 + Redis 7):
-* Killed a worker hard mid-batch (`taskkill /F`) and watched the janitor rescue all 25 stranded logs with **zero duplicates** across 5,000 logs.
+* Killed a worker hard mid-batch (`taskkill /F`) and watched the janitor rescue all 25 stranded logs with **zero duplicate database rows** (`ON CONFLICT DO NOTHING`) across 5,000 logs.
 * Sent malformed binary/text lines and confirmed they landed safely in `stream:logs:dead-letter` while valid logs reached Postgres.
 * Turned off the PostgreSQL container completely mid-stream, turned it back on, and confirmed **500/500 logs arrived safely with an empty dead-letter stream**.
 * Flooded the API with zero workers until it returned `503 Retry-After: 5`, restarted a worker, and verified automatic recovery.
@@ -194,12 +194,12 @@ PostgreSQL is great for fast search, but keeping every raw line forever in Postg
 
 Traditional monitoring looks only for the word `"ERROR"`. In **Phase 4** ([`services/anomaly-detector`](services/anomaly-detector)), we taught a Python ML service to spot abnormal behavior even when every log says `"INFO"`:
 1. **Stripping Random Variables (`Drain3`):** `Drain3` turns variable details (IPs, UUIDs, numbers, HDFS block IDs) into clean reusable templates (`<IP>`, `<BLK>`, `<NUM>`) and saves them back onto `logs_normalized.event_template`.
-2. **Reading Logs in Exact Arrival Order:** Because 500-row micro-batches share one database insert timestamp (`ingested_at`), sorting by random UUID `id` scrambled event order during training (`known_bigrams = 36`). Sorting instead by `(ingested_at, stream_ms, stream_seq)` kept exact arrival order (`known_bigrams = 6`), allowing sequence-transition detection to work cleanly.
+2. **Reading Logs in Exact Arrival Order:** Because concurrent workers can commit micro-batches out of Postgres transaction time (`ingested_at`), the detector waits behind a `0.5s` settle cutoff (`ingested_at <= NOW() - make_interval(...)`) and orders/cursors strictly by Redis Stream ID (`s_ms, s_seq, id`).
 3. **Scoring Window Rhythm (`IsolationForest`):** Every window measures 9 numbers: log volume, distinct templates, unseen templates, template entropy, `WARN`/`ERROR` ratios, host count, max repeat burst, and novel template-to-template transitions (`seq_bigram_novelty`), persisted in the `anomaly_models` Docker volume (`/models/logpulse_iforest.joblib`).
 4. **Offline & Live Benchmark Results (`pytest` + `pnpm test:phase4:anomaly` + `data/loghub/`):**
-     * Offline synthetic eval (`20` normal + `15` anomaly windows): **`precision = 1.000`, `recall = 1.000`, `F1 = 1.000`**.
-     * **Real LogHub data (`data/loghub/`, `6,000` lines):** Drain3 distilled `2,000` `HDFS` lines into **`14` templates**, `2,000` `OpenSSH` lines into **`17` templates**, and `2,000` `BGL` lines into **`105` templates**. Unsupervised evaluation on labeled `BGL_2k.log` (`28` anomaly windows, `29` held-out normal windows) achieved **`Recall = 0.8214`** (`23/28` caught, `Precision = 0.5111`, `F1 = 0.6301` due to benign template drift later in the trace), and all **`6,000/6,000`** real LogHub logs ingested live with **`0` dead-lettered**.
-     * Live Compose E2E (`checkout-api`): clean traffic gave **`0` false alarms** (`score = 0.45`), known-template order swap scored **`0.73`**, and an `80`-log unseen `INFO` flood created a **`CRITICAL`** incident (`score = 0.8`) in **`1,114 ms`**.
+     * Offline synthetic eval (`20` normal + `15` anomaly windows): **`precision = 1.000`, `recall = 1.000`, `F1 = 1.000`**; `5/5` `pytest` checks passed.
+     * **Real LogHub data (`data/loghub/`, `6,000` lines):** Drain3 distilled `2,000` `HDFS` lines into **`14` templates**, `2,000` `OpenSSH` lines into **`17` templates**, and `2,000` `BGL` lines into **`105` templates**. Chronological evaluation on labeled `BGL_2k.log` (`28` anomaly windows, `29` held-out normal windows) achieved **`Precision = 0.7931`, `Recall = 0.8214`, `F1 = 0.8070`** (`6` FPs vs `8` FPs / `0.7778` precision for a simple `ERROR/FATAL` rule baseline, while also catching zero-error workflow order swaps and silent INFO/WARN bursts), and all **`6,000/6,000`** real LogHub logs ingested live with **`0` dead-lettered**.
+     * Live Compose E2E (`checkout-api`): clean traffic gave **`0` false alarms** (`score = 0.45`), known-template order swap scored **`0.62`**, and an `80`-log unseen `INFO` flood created a **`HIGH`** incident (`score = 0.72`) in **`999 ms`**.
 
 ---
 
@@ -207,9 +207,9 @@ Traditional monitoring looks only for the word `"ERROR"`. In **Phase 4** ([`serv
 
 When `anomaly-detector` flags a suspicious window in `incident_reports` (`status = TRIAGING`), our **LangGraph agent** ([`services/triage-agent`](services/triage-agent)) automatically takes over in 5 clean steps:
 1. **Read-Only Evidence Gathering:** Runs SQL queries strictly through PostgreSQL's `logpulse_agent_readonly` sandbox (`SELECT`-only, `2s` query timeout) + an application SQL guard rejecting `DELETE`/`DROP`/stacked queries (`SQLSTATE 42501` verified live).
-2. **Pattern Analysis & MITRE ATT&CK Mapping:** Summarizes top Drain3 templates, log levels, affected hosts, and correlates attack signatures (`T1003 - OS Credential Dumping`, `T1110 - Brute Force`, `T1048 - Exfiltration`, etc.) plus mitigation steps.
+2. **Pattern Analysis, Confidence & Abstention:** Summarizes top Drain3 templates, log levels, affected hosts, correlates MITRE ATT&CK signatures (`T1003 - OS Credential Dumping`, `T1110 - Brute Force`, `T1048 - Exfiltration`, etc.) with explicit `HIGH`/`MEDIUM`/`LOW` confidence + observed evidence breakdown, and abstains cleanly (`UNMAPPED - Insufficient Evidence`) when surrounding evidence is empty or sparse.
 3. **Human-in-the-Loop Breakpoint:** LangGraph compiles with `interrupt_before=["finalize_decision"]`, writes its triage report (`status = AWAITING_APPROVAL`), and **waits for a human analyst** before closing or approving the incident via `POST /incidents/{id}/review`.
-4. **Measured End-to-End Chain (`pnpm test:phase5:triage`):** From sending `80` silent `/etc/shadow` probe logs into `POST /api/v1/ingest`, PostgreSQL storage, ML detection, and autonomous LangGraph triage to `AWAITING_APPROVAL` took **`1,439 ms`** (`T1003`, `25` cited logs, `3` mitigations), followed cleanly by `APPROVE` -> `APPROVED`.
+4. **Measured End-to-End Chain (`pnpm test:phase5:triage`):** From sending `80` silent `/etc/shadow` probe logs into `POST /api/v1/ingest`, PostgreSQL storage, ML detection, and autonomous LangGraph triage to `AWAITING_APPROVAL` took **`2,579 ms`** (`T1003`, `[CORRELATED | Confidence: HIGH]`, `25` cited logs, `3` mitigations), followed cleanly by `APPROVE` -> `APPROVED` (`6/6` `pytest` checks passed).
 
 ---
 

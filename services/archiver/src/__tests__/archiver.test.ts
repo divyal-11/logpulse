@@ -15,6 +15,7 @@ vi.mock('../lib/redis.js', () => ({
 }));
 
 import { buildChunkObjectKey, buildGzipChunk, serializeArchiveLine } from '../lib/chunk.js';
+import { computeSafeTrimMinId } from '../lib/stream-trim.js';
 import { ChunkAccumulator } from '../services/chunk-accumulator.service.js';
 import { flushChunkEntries } from '../services/chunk-uploader.service.js';
 import { ArchiverJanitorService } from '../services/archiver-janitor.service.js';
@@ -134,5 +135,26 @@ describe('Archiver chunking, S3 upload, and recovery', () => {
     expect(res).toEqual({ recoveredEntries: 1, uploadedChunks: 1 });
     expect(uploads).toEqual(['2026/12/07/14/1796652000000-0_1796652000000-0.jsonl.gz']);
     expect(mockXack).toHaveBeenCalledTimes(2); // 1 for trimmed null + 1 for uploaded entry
+  });
+
+  it('computes XTRIM MINID watermark strictly from the slowest consumer group', () => {
+    // Parsers caught up to 500-0, archiver still has an unacked pending entry at 120-0
+    expect(
+      computeSafeTrimMinId(
+        [
+          { name: 'group:parsers', lastDeliveredId: '500-0', oldestPendingId: null },
+          { name: 'group:archiver', lastDeliveredId: '400-0', oldestPendingId: '120-0' }
+        ],
+        ['group:parsers', 'group:archiver']
+      )
+    ).toBe('120-0');
+
+    // Never trim if a required consumer group has not registered yet
+    expect(
+      computeSafeTrimMinId(
+        [{ name: 'group:parsers', lastDeliveredId: '500-0', oldestPendingId: null }],
+        ['group:parsers', 'group:archiver']
+      )
+    ).toBeNull();
   });
 });

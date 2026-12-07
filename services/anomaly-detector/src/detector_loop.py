@@ -1,6 +1,6 @@
 import asyncio
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import logging
 import math
 from typing import Any
@@ -78,11 +78,21 @@ class DetectorLoop:
         self._pending_logs.clear()
 
     def step_once(self) -> int:
-        rows = self._repo.fetch_logs_after_cursor(self._cursor_ts, self._cursor_event_id, self._cursor_id)
+        rows = self._repo.fetch_logs_after_cursor(
+            self._cursor_ts,
+            self._cursor_event_id,
+            self._cursor_id,
+            settle_delay_sec=self._cfg.settle_delay_sec,
+        )
         if not rows:
             return 0
 
-        self._cursor_ts = rows[-1]["ingested_at"]
+        # Advance scan floor with a 30s safety lookback so concurrent workers finishing slightly out of order
+        # are still ordered deterministically by Redis Stream ID (s_ms, s_seq, id).
+        newest_ingested = max(r["ingested_at"] for r in rows)
+        safe_floor = newest_ingested - timedelta(seconds=30)
+        if safe_floor > self._cursor_ts:
+            self._cursor_ts = safe_floor
         self._cursor_event_id = str(rows[-1].get("event_id") or "0-0")
         self._cursor_id = rows[-1]["id"]
         engine = self._engine_ref["engine"]

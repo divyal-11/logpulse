@@ -13,7 +13,7 @@ Measured on **2026-12-07** in containerized Docker Compose (`logpulse-triage-age
   * Compiles a `StateGraph` with `MemorySaver` and `interrupt_before=["finalize_decision"]`:
     `gather_evidence` -> `analyze_patterns` -> `correlate_mitre` -> `stage_for_review` *(pauses at `AWAITING_APPROVAL`)* -> `finalize_decision` *(resumes on human `APPROVE`/`DISMISS`)*.
   * Includes a Postgres persistence fallback so human reviews still succeed even if the container restarts while an incident is `AWAITING_APPROVAL`.
-* **MITRE ATT&CK Correlation ([`mitre.py`](../services/triage-agent/src/mitre.py)):** Maps detected patterns and log messages deterministically to MITRE ATT&CK techniques (`T1003`, `T1110`, `T1048`, `T1068`, `T1499`, `T1071`) with tailored mitigation steps.
+* **MITRE ATT&CK Correlation with Confidence & Abstention ([`mitre.py`](../services/triage-agent/src/mitre.py)):** Maps detected patterns and log messages deterministically to MITRE ATT&CK techniques (`T1003`, `T1110`, `T1048`, `T1068`, `T1499`, `T1071`), attaches an explicit confidence rating (`HIGH` / `MEDIUM` / `LOW`) and observed evidence breakdown (`hosts`, `evidence_logs`, `cited_ids`, `levels`, matched indicators, top Drain3 pattern), and abstains cleanly as `UNMAPPED - Insufficient Evidence` (`[ABSTAINED | Confidence: LOW]`) when surrounding logs are missing or sparse without known indicators.
 * **Poller & FastAPI Endpoints ([`triage_loop.py`](../services/triage-agent/src/triage_loop.py), [`main.py`](../services/triage-agent/main.py)):**
   * Polls `incident_reports` for `TRIAGING` rows every `TRIAGE_POLL_INTERVAL_SECONDS=2` and advances them to `AWAITING_APPROVAL`.
   * Exposes `GET /health`, `GET /incidents`, `GET /incidents/{id}`, `POST /incidents/{id}/triage`, and `POST /incidents/{id}/review`.
@@ -24,11 +24,13 @@ Measured on **2026-12-07** in containerized Docker Compose (`logpulse-triage-age
 
 Run inside `logpulse-triage-agent` via `docker compose run --rm --no-deps triage-agent pytest -v` ([`test_triage.py`](../services/triage-agent/tests/test_triage.py)):
 
-* **`4/4` passed (`0.59 s`):**
+* **`6/6` passed (`0.74 s`):**
   1. `test_sql_sandbox_blocks_mutations_and_injection`: Verified `SELECT` passes while `DELETE`, `DROP`, `UPDATE`, `INSERT`, and stacked SQL injection are blocked.
   2. `test_mitre_attack_correlation`: Verified credential dump (`T1003`), brute force (`T1110`), and bulk export (`T1048`) mappings.
   3. `test_langgraph_hitl_pause_and_resume`: Verified graph execution pauses cleanly before `finalize_decision` (`status=AWAITING_APPROVAL`) and resumes on `APPROVE` (`status=APPROVED`).
   4. `test_fastapi_triage_and_review_endpoints`: Verified `/health` (`graph_ready: True`), `/incidents/{id}/triage`, and `/incidents/{id}/review` (`DISMISSED`).
+  5. `test_mitre_abstains_on_empty_or_weak_unmatched_evidence`: Verified `evidence_count=0` and sparse unmatched logs return `abstained=True`, `confidence="LOW"`, and `UNMAPPED - Insufficient Evidence`.
+  6. `test_langgraph_abstention_on_missing_evidence_preserves_uncertainty`: Verified full `TriageWorkflow` preserves uncertainty (`[ABSTAINED | Confidence: LOW]`, `UNMAPPED - Insufficient Evidence`) when read-only SQL retrieval returns empty logs.
 
 ---
 
@@ -40,9 +42,9 @@ Run with [`scripts/test-phase5-triage.ts`](../scripts/test-phase5-triage.ts) acr
 | :--- | :--- | :--- |
 | **DB Read-Only Sandbox** | Direct queries as `logpulse_agent_readonly` | `SELECT` allowed; `DELETE` rejected (`SQLSTATE 42501`); `INSERT` rejected (`SQLSTATE 42501`) |
 | **Health Check** | `GET http://127.0.0.1:8001/health` | `status="healthy"`, `graph_ready=true`, `readonly_db="connected"` |
-| **Autonomous Triage Chain** | `180` normal logs -> `/train` -> `80` `INFO` `/etc/shadow` probe logs via `POST /api/v1/ingest` -> `AWAITING_APPROVAL` | End-to-end time to `AWAITING_APPROVAL`: **`1,439 ms`** |
-| **LangGraph Draft Output** | Inspect staged `incident_reports` row | `status="AWAITING_APPROVAL"`, `severity="CRITICAL"`, `anomaly_score=0.8`, `mitre_attack_technique="T1003 - OS Credential Dumping"`, `mitigationCount=3`, `citedLogCount=25` |
-| **HITL Approval** | `POST /incidents/{id}/review` (`APPROVE`, `analyst="divya-soc"`) | `status="APPROVED"`, `approved_by="divya-soc"`, analyst note appended to `root_cause_summary` |
+| **Autonomous Triage Chain** | `180` normal logs -> `/train` -> `80` `INFO` `/etc/shadow` probe logs via `POST /api/v1/ingest` -> `AWAITING_APPROVAL` | End-to-end time to `AWAITING_APPROVAL`: **`2,579 ms`** |
+| **LangGraph Draft Output** | Inspect staged `incident_reports` row | `status="AWAITING_APPROVAL"`, `severity="HIGH"`, `anomaly_score=0.72`, `mitre_attack_technique="T1003 - OS Credential Dumping"`, `Confidence: HIGH`, `mitigationCount=3`, `citedLogCount=25` |
+| **HITL Approval** | `POST /incidents/{id}/review` (`APPROVE`, `analyst="divya-soc"`) | `status="APPROVED"`, `approved_by="divya-soc"`, evidence breakdown + analyst note persisted in `root_cause_summary` |
 
 ---
 

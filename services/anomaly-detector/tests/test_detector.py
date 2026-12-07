@@ -148,3 +148,45 @@ def test_precision_recall_across_normal_and_mixed_anomalies():
     assert f1 >= 0.90
     print(f"[Eval] normal={len(normal_eval)} anomalies={len(all_anomalies)} TP={tp} FP={fp} FN={fn} precision={precision:.3f} recall={recall:.3f} f1={f1:.3f}")
 
+
+def test_detector_loop_cursor_keeps_stream_order_lookback():
+    from datetime import datetime, timedelta, timezone
+    from src.config import DetectorConfig
+    from src.detector_loop import DetectorLoop
+
+    captured = {}
+
+    class StubRepo:
+        def fetch_logs_after_cursor(self, since_ingested_at, last_event_id, last_id, settle_delay_sec=0.5, limit=5000):
+            captured["since"] = since_ingested_at
+            captured["last_event_id"] = last_event_id
+            captured["settle_delay_sec"] = settle_delay_sec
+            t_base = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
+            return [
+                {"id": "a1", "event_id": "1000-0", "ingested_at": t_base + timedelta(seconds=45), "timestamp": t_base, "service_name": "api", "message": "ok", "level": "INFO", "event_template": "ok"},
+                {"id": "b2", "event_id": "2000-0", "ingested_at": t_base + timedelta(seconds=40), "timestamp": t_base, "service_name": "api", "message": "ok", "level": "INFO", "event_template": "ok"},
+            ]
+
+    cfg = DetectorConfig(
+        database_url="unused",
+        model_path="/tmp/unused.joblib",
+        port=8000,
+        poll_interval_sec=5.0,
+        window_sec=10,
+        min_window_logs=5,
+        min_train_windows=8,
+        contamination=0.05,
+        enable_loop=False,
+        incident_cooldown_sec=30,
+        settle_delay_sec=0.5,
+    )
+    loop = DetectorLoop(cfg, StubRepo(), {"engine": AnomalyModelEngine()})  # type: ignore[arg-type]
+    loop.reset_cursor(datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc))
+    loop.step_once()
+
+    assert captured["settle_delay_sec"] == 0.5
+    assert loop._cursor_event_id == "2000-0"
+    assert loop._cursor_id == "b2"
+    # Safe floor retains 30s lookback behind newest ingested_at (45s -> 15s) instead of advancing to 45s.
+    assert loop._cursor_ts == datetime(2026, 1, 1, 12, 0, 15, tzinfo=timezone.utc)
+

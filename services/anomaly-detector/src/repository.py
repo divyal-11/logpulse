@@ -32,7 +32,6 @@ class AnomalyRepository:
                 FROM logs_normalized
                 WHERE ingested_at >= %s
                 ORDER BY
-                  ingested_at ASC,
                   CASE WHEN event_id ~ '^[0-9]+-[0-9]+$' THEN split_part(event_id, '-', 1)::bigint ELSE 0 END ASC,
                   CASE WHEN event_id ~ '^[0-9]+-[0-9]+$' THEN split_part(event_id, '-', 2)::bigint ELSE 0 END ASC,
                   id ASC
@@ -44,9 +43,10 @@ class AnomalyRepository:
 
     def fetch_logs_after_cursor(
         self,
-        last_ingested_at: datetime,
+        since_ingested_at: datetime,
         last_event_id: str,
         last_id: str,
+        settle_delay_sec: float = 0.5,
         limit: int = 5_000,
     ) -> list[dict[str, Any]]:
         c_ms, c_seq = _parse_stream_id(last_event_id)
@@ -60,15 +60,15 @@ class AnomalyRepository:
                     CASE WHEN event_id ~ '^[0-9]+-[0-9]+$' THEN split_part(event_id, '-', 2)::bigint ELSE 0 END AS s_seq
                   FROM logs_normalized
                   WHERE ingested_at >= %s
+                    AND ingested_at <= NOW() - make_interval(secs => %s)
                 )
                 SELECT id, event_id, timestamp, ingested_at, service_name, hostname, level, message, event_template
                 FROM ordered
-                WHERE ingested_at > %s
-                   OR (ingested_at = %s AND (s_ms > %s OR (s_ms = %s AND (s_seq > %s OR (s_seq = %s AND id > %s)))))
-                ORDER BY ingested_at ASC, s_ms ASC, s_seq ASC, id ASC
+                WHERE (s_ms > %s OR (s_ms = %s AND (s_seq > %s OR (s_seq = %s AND id > %s))))
+                ORDER BY s_ms ASC, s_seq ASC, id ASC
                 LIMIT %s
                 """,
-                (last_ingested_at, last_ingested_at, last_ingested_at, c_ms, c_ms, c_seq, c_seq, last_id, limit),
+                (since_ingested_at, max(0.0, settle_delay_sec), c_ms, c_ms, c_seq, c_seq, last_id, limit),
             )
             return [dict(r) for r in cur.fetchall()]
 

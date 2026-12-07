@@ -17,6 +17,7 @@ class DetectorConfig:
     contamination: float
     enable_loop: bool
     incident_cooldown_sec: int
+    settle_delay_sec: float
 
 
 def load_config() -> DetectorConfig:
@@ -34,4 +35,5 @@ def load_config() -> DetectorConfig:
         contamination=float(os.getenv("ANOMALY_CONTAMINATION", "0.05")),
         enable_loop=os.getenv("ANOMALY_ENABLE_LOOP", "true").lower() == "true",
         incident_cooldown_sec=int(os.getenv("ANOMALY_INCIDENT_COOLDOWN_SECONDS", "30")),
+        settle_delay_sec=float(os.getenv("ANOMALY_SETTLE_DELAY_SECONDS", "0.5")),
     )

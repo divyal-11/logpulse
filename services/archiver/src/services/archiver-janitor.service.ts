@@ -5,6 +5,7 @@ import {
   ackArchiverMessages,
   autoClaimIdleArchiverEntries,
   decodeStreamEntry,
+  safeTrimConsumedStreamEntries,
   type StreamArchiveEntry
 } from '../lib/stream.js';
 import { flushChunkEntries } from './chunk-uploader.service.js';
@@ -77,6 +78,7 @@ export class ArchiverJanitorService {
     if (recoveredEntries > 0) {
       console.log(`[Archiver Janitor] Sweep complete: recoveredEntries=${recoveredEntries} chunks=${uploadedChunks}`);
     }
+    await safeTrimConsumedStreamEntries().catch(() => {});
     return { recoveredEntries, uploadedChunks };
   }
 
