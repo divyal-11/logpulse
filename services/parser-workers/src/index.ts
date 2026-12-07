@@ -1,6 +1,7 @@
 import { adminPool, checkDatabaseHealth } from '@logpulse/database';
+import { workerConfig } from './config/env.js';
 import { ensureConsumerGroup, redis } from './lib/redis.js';
-import { PostgresLogSink } from './services/sink.service.js';
+import { createPostgresSink } from './services/sink.service.js';
 import { ConsumerWorker } from './services/worker.service.js';
 import { JanitorService } from './services/janitor.service.js';
 
@@ -11,7 +12,7 @@ async function main(): Promise<void> {
   }
 
   await ensureConsumerGroup();
-  const sink = new PostgresLogSink();
+  const sink = createPostgresSink(workerConfig.sinkMode);
   const worker = new ConsumerWorker(sink);
   const janitor = new JanitorService(sink);
 

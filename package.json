@@ -21,6 +21,9 @@
     "bench:phase2": "tsx scripts/benchmark-phase2.ts",
     "bench:phase3:baseline": "tsx scripts/benchmark-phase3-baseline.ts",
     "bench:phase3:inserts": "tsx scripts/benchmark-insert-strategies.ts",
+    "bench:phase3:step2": "tsx scripts/benchmark-phase3-step2.ts",
+    "test:phase3:kill": "tsx scripts/test-step2-kill.ts",
+    "test:phase3:pg": "tsx scripts/test-step2-pg.ts",
     "lint": "pnpm -r run lint",
     "typecheck": "pnpm -r run typecheck",
     "clean": "pnpm -r exec rimraf dist .turbo"
