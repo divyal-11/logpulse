@@ -88,8 +88,10 @@ To eliminate host port-forward distortion, sequential drift, and small-run GIN c
 
 ## 3. Selection for Step 2
 
-* **Winner:** **`UNNEST` at Batch Size `500`** (`20,276 rows/sec` median, `24.659 ms/stmt` with GIN enabled).
-* **Measured Justification:**
-  1. With `idx_logs_attributes_gin` active, `UNNEST` beats `multi_row_values` at every batched size: **`+20.6%`** at `100` (`16,465` vs. `13,647`), **`+44.2%`** at `500` (`20,276` vs. `14,059`), and **`+39.0%`** at `1000` (`20,408` vs. `14,679`), and is **`22.2×` faster** than autocommit `row_by_row` (`912 rows/sec`).
-  2. `UNNEST` at `500` matches `UNNEST` at `1000` (`20,276` vs. `20,408 rows/sec`) while cutting median per-statement latency in half (`24.659 ms` vs. `49.001 ms`) with tight round-to-round variance (`18,664–21,232 rows/sec`).
-  3. The GIN index imposes measurable write overhead under 100k+ row workloads (e.g., `multi_row_values` at `500` drops from `20,520` to `14,059 rows/sec`, and `unnest` at `1000` drops from `23,816` to `20,408 rows/sec`), which we keep enabled to support Step 2+ JSONB attribute queries.
+* **Selected Strategy:** **`UNNEST` at Batch Size `500`** (`20,276 rows/sec` median, `24.659 ms/stmt` with GIN enabled).
+* **Assessment & Design Rationale:**
+  1. **`UNNEST` is as fast or faster than `VALUES`, with an uncertain margin:** With GIN enabled, `UNNEST` measured higher medians (`16,465` vs `13,647` at 100; `20,276` vs `14,059` at 500; `20,408` vs `14,679` at 1000). Without GIN, results at `500` were essentially a tie (`20,316` vs `20,520 rows/sec`).
+  2. **GIN write overhead is inconclusive across these runs:** With `UNNEST` at `500`, median throughput with GIN (`20,276 rows/sec`) and without GIN (`20,316 rows/sec`) was within run-to-round variance, and some configs showed overlapping `min/max` ranges. We keep `idx_logs_attributes_gin` enabled for JSONB querying.
+  3. **Why `UNNEST` at `500` is chosen on engineering grounds:**
+     * **Fixed 12 array parameters** (`$1..$12`) regardless of batch size, avoiding PostgreSQL's `65,535` bind-parameter ceiling and large SQL statement parsing overhead (`multi_row_values` binds `6,000` parameters at `500` and `12,000` at `1000`).
+     * **2× lower per-statement latency than `1000`** (`24.659 ms` vs `49.001 ms`) for virtually identical throughput (`20,276` vs `20,408 rows/sec`) and tighter variance (`18,664–21,232 rows/sec`).

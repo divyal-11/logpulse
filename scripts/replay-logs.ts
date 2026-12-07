@@ -1,7 +1,4 @@
-import * as dotenv from 'dotenv';
 import { pathToFileURL } from 'node:url';
-
-dotenv.config({ path: './.env' });
 
 const DEFAULT_URL = process.env.INGEST_API_URL || 'http://localhost:4000/api/v1/ingest';
 

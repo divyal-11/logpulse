@@ -2,6 +2,9 @@
 
 Verified end-to-end on **2026-12-07** against live Docker containers (**PostgreSQL 16 Alpine** and **Redis 7 Alpine**) with zero mocks.
 
+> **Important Measurement Caveat (Docker Desktop on Windows Port Forward):**  
+> All throughput and latency figures below were measured from Node.js processes on the Windows host connecting through Docker Desktop's Windows-to-WSL2 port forward (`localhost:5432`, `localhost:6379`). Subsequent diagnostics (see [`PHASE3_STEP1.md`](./PHASE3_STEP1.md)) proved that this port forward adds a ~48 ms stall on `16–65 KB` Postgres wire payloads. Those host-side latency/throughput figures are distorted by that port-forward overhead (kept below as historical reference; **correctness results—zero lost logs, zero duplicates, dead-lettering, and crash recovery—are unaffected**).
+
 ---
 
 ## 1. Machine & Environment Specs

@@ -78,6 +78,72 @@ services:
     networks:
       - logpulse-net
 
+  ingest-api:
+    build:
+      context: .
+      dockerfile: apps/ingest-api/Dockerfile
+    container_name: logpulse-ingest-api
+    restart: unless-stopped
+    ports:
+      - "${INGEST_API_PORT:-4000}:4000"
+    environment:
+      INGEST_API_PORT: 4000
+      REDIS_URL: redis://redis:6379
+      INGEST_RATE_LIMIT_PER_MINUTE: ${INGEST_RATE_LIMIT_PER_MINUTE:-5000}
+      STREAM_MAX_BACKLOG: ${STREAM_MAX_BACKLOG:-200000}
+      BACKPRESSURE_RETRY_AFTER_SECONDS: ${BACKPRESSURE_RETRY_AFTER_SECONDS:-5}
+      REDIS_STREAM_RAW: ${REDIS_STREAM_RAW:-stream:logs:raw}
+      REDIS_CONSUMER_GROUP: ${REDIS_CONSUMER_GROUP:-group:parsers}
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - logpulse-net
+
+  parser-worker:
+    build:
+      context: .
+      dockerfile: services/parser-workers/Dockerfile
+    restart: unless-stopped
+    environment:
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgresql://${POSTGRES_USER:-logpulse_admin}:${POSTGRES_PASSWORD:-logpulse_secure_password}@postgres:5432/${POSTGRES_DB:-logpulse}
+      WORKER_BATCH_SIZE: ${WORKER_BATCH_SIZE:-50}
+      WORKER_LOG_TIMINGS: ${WORKER_LOG_TIMINGS:-false}
+      JANITOR_INTERVAL_MS: ${JANITOR_INTERVAL_MS:-30000}
+      JANITOR_MIN_IDLE_MS: ${JANITOR_MIN_IDLE_MS:-60000}
+      REDIS_STREAM_RAW: ${REDIS_STREAM_RAW:-stream:logs:raw}
+      REDIS_STREAM_DEAD_LETTER: ${REDIS_STREAM_DEAD_LETTER:-stream:logs:dead-letter}
+      REDIS_CONSUMER_GROUP: ${REDIS_CONSUMER_GROUP:-group:parsers}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - logpulse-net
+
+  replay:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: scripts/Dockerfile.replay
+    environment:
+      INGEST_API_URL: http://ingest-api:4000/api/v1/ingest
+      REPLAY_BATCH_SIZE: ${REPLAY_BATCH_SIZE:-1000}
+      REPLAY_ITERATIONS: ${REPLAY_ITERATIONS:-200}
+      REPLAY_CONCURRENCY: ${REPLAY_CONCURRENCY:-5}
+    depends_on:
+      ingest-api:
+        condition: service_healthy
+    networks:
+      - logpulse-net
+
 networks:
   logpulse-net:
     driver: bridge
@@ -86,4 +152,3 @@ volumes:
   postgres_data:
   redis_data:
   minio_data:
-

@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+.git
+.venv
+**/.next
+**/dist
+*.tsbuildinfo
+.env
+docs
+CLAUDE_PROJECT_CONTEXT.md
+LOGPULSE_EXPLAINED_FOR_HUMANS.md
+LOGPULSE_MASTER_PLAN.md
