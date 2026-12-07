@@ -24,6 +24,8 @@
     "bench:phase3:step2": "tsx scripts/benchmark-phase3-step2.ts",
     "test:phase3:kill": "tsx scripts/test-step2-kill.ts",
     "test:phase3:pg": "tsx scripts/test-step2-pg.ts",
+    "test:phase3:fault": "tsx scripts/test-step2-fault-xack.ts",
+    "test:phase3:latency": "tsx scripts/test-step2-latency.ts",
     "lint": "pnpm -r run lint",
     "typecheck": "pnpm -r run typecheck",
     "clean": "pnpm -r exec rimraf dist .turbo"

@@ -66,18 +66,46 @@ All services (`ingest-api`, `parser-worker`, `replay`, `postgres`, `redis`) ran 
 | **4** | **(b)** `values` batch `500` | `2,157.7 ms` (`5.3%`) | **`40,752.7 ms` (`91.8%`)** | `1,267.5 ms` (`2.9%`) |
 | **4** | **(c)** Accumulator + `UNNEST` | `2,383.3 ms` (`10.8%`) | **`19,572.0 ms` (`83.4%`)** | `1,456.6 ms` (`5.8%`) |
 
-### 3.3 Range Overlap & `(c)` vs `(a)` / `(b)` Comparison
+### 3.3 Paired Per-Round Ratios (`throughput(c)/throughput(b)` & `throughput(c)/throughput(a)`)
 
-| Workers | `(c)` vs `(a)` Range Overlap? | `(c)` vs `(a)` Median Shift | `(c)` vs `(b)` Range Overlap? | `(c)` vs `(b)` Median Shift |
+Computed directly from the paired round measurements inside each of the 5 interleaved rounds (`min / med / max` reported below each per-round block):
+
+| Workers | Round | `(a)` (logs/s) | `(b)` (logs/s) | `(c)` (logs/s) | `(c) / (b)` | `(c) / (a)` | `(c)` Checkpoints |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1** | 1 | `6,310` | `7,397` | `5,799` | `0.78x` | `0.92x` | `0` |
+| **1** | 2 | `4,765` | `6,028` | `12,868` | `2.13x` | `2.70x` | `1` |
+| **1** | 3 | `4,894` | `4,210` | `10,948` | `2.60x` | `2.24x` | `1` |
+| **1** | 4 | `4,758` | `6,197` | `10,528` | `1.70x` | `2.21x` | `1` |
+| **1** | 5 | `4,704` | `6,245` | `10,961` | `1.76x` | `2.33x` | `1` |
+| **1** | **Summary** | `4,704–6,310` | `4,210–7,397` | `5,799–12,868` | **`0.78x / 1.76x / 2.60x`** | **`0.92x / 2.24x / 2.70x`** | Total `4` |
+| **2** | 1 | `4,436` | `5,599` | `19,548` | `3.49x` | `4.41x` | `1` |
+| **2** | 2 | `8,380` | `7,088` | `19,548` | `2.76x` | `2.33x` | `0` |
+| **2** | 3 | `8,052` | `10,758` | `18,240` | `1.70x` | `2.27x` | `0` |
+| **2** | 4 | `7,113` | `7,603` | `17,289` | `2.27x` | `2.43x` | `0` |
+| **2** | 5 | `7,818` | `10,222` | `10,952` | `1.07x` | `1.40x` | `0` |
+| **2** | **Summary** | `4,436–8,380` | `5,599–10,758` | `10,952–19,548` | **`1.07x / 2.27x / 3.49x`** | **`1.40x / 2.33x / 4.41x`** | Total `1` |
+| **4** | 1 | `15,838` | `14,910` | `24,624` | `1.65x` | `1.55x` | `0` |
+| **4** | 2 | `11,980` | `17,472` | `10,786` | `0.62x` | `0.90x` | `1` |
+| **4** | 3 | `11,109` | `14,745` | `23,866` | `1.62x` | `2.15x` | `1` |
+| **4** | 4 | `11,520` | `13,503` | `22,474` | `1.66x` | `1.95x` | `1` |
+| **4** | 5 | `10,998` | `14,029` | `8,969` | `0.64x` | `0.82x` | `1` |
+| **4** | **Summary** | `10,998–15,838` | `13,503–17,472` | `8,969–24,624` | **`0.62x / 1.62x / 1.66x`** | **`0.82x / 1.55x / 2.15x`** | Total `4` |
+
+### 3.4 Range Overlap & `(c)` vs `(a)` / `(b)` Comparison
+
+| Workers | `(c)` vs `(a)` Range Overlap? | `(c)` vs `(a)` Range (`min–max`, med) | `(c)` vs `(b)` Range Overlap? | `(c)` vs `(b)` Range (`min–max`, med) |
 | :---: | :---: | :---: | :---: | :---: |
-| **1** | **Yes (overlaps)** — `(c)` min `5,799` < `(a)` max `6,310` | `10,948` vs `4,765` logs/s (`+130%` / `2.30x`) | **Yes (overlaps)** — `(c)` min `5,799` < `(b)` max `7,397` | `10,948` vs `6,197` logs/s (`+77%` / `1.77x`) |
-| **2** | **No (real separation)** — `(c)` min `10,952` > `(a)` max `8,380` | `18,240` vs `7,818` logs/s (`+133%` / `2.33x`) | **No (real separation, narrow edge)** — `(c)` min `10,952` > `(b)` max `10,758` | `18,240` vs `7,603` logs/s (`+140%` / `2.40x`) |
-| **4** | **Yes (overlaps)** — `(c)` min `8,969` < `(a)` max `15,838` | `22,474` vs `11,520` logs/s (`+95%` / `1.95x`) | **Yes (overlaps)** — `(c)` min `8,969` < `(b)` max `17,472` | `22,474` vs `14,745` logs/s (`+52%` / `1.52x`) |
+| **1** | **Yes (overlaps)** — `(c)` min `5,799` < `(a)` max `6,310` | `5,799–12,868` (med `10,948`) vs `4,704–6,310` (med `4,765`) | **Yes (overlaps)** — `(c)` min `5,799` < `(b)` max `7,397` | `5,799–12,868` (med `10,948`) vs `4,210–7,397` (med `6,197`) |
+| **2** | **No (real separation)** — `(c)` min `10,952` > `(a)` max `8,380` | `10,952–19,548` (med `18,240`) vs `4,436–8,380` (med `7,818`) | **No (real separation, narrow edge)** — `(c)` min `10,952` > `(b)` max `10,758` | `10,952–19,548` (med `18,240`) vs `5,599–10,758` (med `7,603`) |
+| **4** | **Yes (overlaps)** — `(c)` min `8,969` < `(a)` max `15,838` | `8,969–24,624` (med `22,474`) vs `10,998–15,838` (med `11,520`) | **Yes (overlaps)** — `(c)` min `8,969` < `(b)` max `17,472` | `8,969–24,624` (med `22,474`) vs `13,503–17,472` (med `14,745`) |
 
-* **Where ranges separate cleanly:** Only at **2 workers** are `(c)`'s throughput (`10,952–19,548` logs/s) and drain time (`10.231–18.262 s`) strictly better than both `(a)` (`4,436–8,380` logs/s; `23.865–45.087 s`) and `(b)` (`5,599–10,758` logs/s; `18.591–35.722 s`) with zero range overlap.
-* **Where ranges overlap:** At **1 worker** (`(c)` round 1 slow run: `5,799` logs/s) and **4 workers** (`(c)` rounds 2 and 5: `10,786` and `8,969` logs/s, both coinciding with `checkpoints=1` and `insert=94.2%`), outlier slow runs pull `(c)`'s lower bound below `(a)` and `(b)`'s upper bounds even though `(c)` has the highest median across all 3 worker counts (`10,948`, `18,240`, `22,474` logs/s; fast `(c)` runs at 4w hit `22,474–24,624` logs/s).
+* **Where ranges separate cleanly:** Only at **2 workers** are `(c)`'s throughput (`10,952–19,548` logs/s, paired ratios `1.07x–3.49x` vs `(b)` and `1.40x–4.41x` vs `(a)`) and drain time (`10.231–18.262 s`) strictly better than both `(a)` (`4,436–8,380` logs/s; `23.865–45.087 s`) and `(b)` (`5,599–10,758` logs/s; `18.591–35.722 s`) with zero range overlap.
+* **Where ranges overlap:**
+  * At **1 worker**, `(c)` (`5,799–12,868` logs/s, med `10,948`) overlaps `(a)` (`4,704–6,310` logs/s) and `(b)` (`4,210–7,397` logs/s) due to Round 1 (`5,799` logs/s; `0.78x` vs `(b)` and `0.92x` vs `(a)`).
+  * At **4 workers**, `(c)` spans **`8,969–24,624` logs/s** (med `22,474`; `8.122–22.299 s`), which overlaps both `(a)` (`10,998–15,838` logs/s; `12.628–18.185 s`) and `(b)` (`13,503–17,472` logs/s; `11.447–14.811 s`). Three rounds were fast (`24,624`, `23,866`, `22,474` logs/s) and two were slow (`10,786` in Round 2, `8,969` in Round 5; paired `(c)/(b)` ratios spanned `0.62x–1.66x`).
+  * **Checkpoints:** Correlation not established — `4` of `5` rounds in the 4-worker `(c)` runs recorded a checkpoint (`1` each in Rounds 2, 3, 4, and 5), including fast runs (`23,866` logs/s in Round 3 and `22,474` logs/s in Round 4) as well as slow runs (`10,786` and `8,969` logs/s).
 
-### 3.4 What the Accumulator Contributes vs. What `UNNEST` + Batch Size Contribute (`(b)` vs `(c)`)
+### 3.5 What the Accumulator Contributes vs. What `UNNEST` + Batch Size Contribute (`(b)` vs `(c)`)
 
 1. **What `UNNEST` + batch size `500` contribute (seen in `(b)` vs `(a)` and `(c)` vs `(b)`):**
    * Raising batch size from `50` to `500` alone (`(a)` -> `(b)`) cuts Redis `XACK` round-trips 10x (median `XACK` time drops from `2.72–4.29 s` to `0.70–1.27 s`), though total throughput ranges between `(a)` and `(b)` overlap across all worker counts.
@@ -122,21 +150,52 @@ Run with [`scripts/test-step2-pg.ts`](../scripts/test-step2-pg.ts) (`pnpm test:p
 
 **Result:** Passed with **0 lost, 0 duplicates, and empty dead-letter stream**. Workers backed off cleanly across the `150.9 s` outage without tripping 3-strike quarantine.
 
+### 4.3 Post-Insert / Pre-`XACK` Fault Recovery & `ON CONFLICT DO NOTHING` Skip Check (`5` Runs)
+
+Added a test-only fault hook env flag (`WORKER_TEST_FAULT_AFTER_INSERT_BEFORE_XACK`, default `false`) in [`env.ts`](../services/parser-workers/src/config/env.ts) and [`batch-writer.service.ts`](../services/parser-workers/src/services/batch-writer.service.ts) that calls `process.exit(1)` immediately after `sink.writeBatch` commits and before `ackMessages`. Run with [`scripts/test-step2-fault-xack.ts`](../scripts/test-step2-fault-xack.ts) (`pnpm test:phase3:fault`):
+* Worker A runs with `WORKER_TEST_FAULT_AFTER_INSERT_BEFORE_XACK=true` against `1,500` logs in `stream:logs:raw` (`flushSize=500`), commits Batch 1 (`500` rows), and exits before `XACK`.
+* Worker B (`JANITOR_MIN_IDLE_MS=2000`, `JANITOR_INTERVAL_MS=500`, fault flag off) drains the remaining `1,000` logs and reclaims the `500` idle pending entries. [`batch-writer.service.ts`](../services/parser-workers/src/services/batch-writer.service.ts) logs `rowsSkippedByOnConflict` from Postgres `rowCount`.
+
+| Run | Sent | Fault Exit Code | DB After Fault | Pending After Fault | Rows Skipped (`ON CONFLICT DO NOTHING`) | Final DB Rows | Distinct Events | Final Pending | DLQ | Duration |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1** | `1,500` | `1` | `500` | `500` | **`500`** | **`1,500`** | **`1,500`** | `0` | `0` | `5.06 s` |
+| **2** | `1,500` | `1` | `500` | `500` | **`500`** | **`1,500`** | **`1,500`** | `0` | `0` | `5.23 s` |
+| **3** | `1,500` | `1` | `500` | `500` | **`500`** | **`1,500`** | **`1,500`** | `0` | `0` | `4.90 s` |
+| **4** | `1,500` | `1` | `500` | `500` | **`500`** | **`1,500`** | **`1,500`** | `0` | `0` | `4.93 s` |
+| **5** | `1,500` | `1` | `500` | `500` | **`500`** | **`1,500`** | **`1,500`** | `0` | `0` | `5.13 s` |
+
+**Result:** **5/5 passed** — every event stored once (`1,500 / 1,500` distinct), exact `500` re-delivered rows skipped by `ON CONFLICT DO NOTHING` in each run, `0` pending, and empty dead-letter stream.
+
 ---
 
-## 5. Reproduction Steps
+## 5. Light-Traffic Latency Test (`~10 logs/sec` for `60 s`, `1` Worker)
+
+Run with [`scripts/test-step2-latency.ts`](../scripts/test-step2-latency.ts) and [`scripts/measure-light-latency.ts`](../scripts/measure-light-latency.ts) (`pnpm test:phase3:latency`) inside the `replay` container on `logpulse_logpulse-net` (`1` worker). A single probe sends `1` HTTP `POST /api/v1/ingest` log every `100 ms` (`600` logs over `59.90 s` = `10.02 logs/s`) and polls Postgres every `5 ms` on the same monotonic clock (`performance.now()`) to measure elapsed time from HTTP `202` accept until the row is visible in `logs_normalized`.
+
+| Config | Sent / Stored (`Pending`) | Achieved Rate | `min` | **`p50`** | **`p95`** | **`p99`** | `max` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **(b)** Control (`values`, batch `500`, `block=2000`, no accumulator) | `600 / 600` (`0`) | `10.02 logs/s` | `2.40 ms` | **`6.57 ms`** | **`17.03 ms`** | **`23.41 ms`** | `89.67 ms` |
+| **(c)** Accumulator + `UNNEST` (`500` / `100 ms`, `block=100`) | `600 / 600` (`0`) | `10.02 logs/s` | `2.09 ms` | **`103.54 ms`** | **`108.86 ms`** | **`111.19 ms`** | `112.43 ms` |
+
+* **Takeaway:** Without the accumulator (`(b)`), `XREADGROUP` immediately flushes each arriving `1`-row log in `6.57 ms` (`p50`) / `23.41 ms` (`p99`). With the accumulator (`(c)`), light arrivals wait for the `100 ms` flush timer before commit, bounding end-to-end visibility to **`103.54 ms` (`p50`) / `108.86 ms` (`p95`) / `111.19 ms` (`p99`)**.
+
+---
+
+## 6. Reproduction Steps
 
 ```powershell
 # 1. Unit tests & builds
 pnpm -r run typecheck; pnpm -r run build
 pnpm --filter @logpulse/ingest-api test; pnpm --filter @logpulse/parser-workers test
 
-# 2. Rebuild worker container image
-docker compose build parser-worker
+# 2. Rebuild container images
+docker compose --profile tools build parser-worker replay
 
-# 3. Hard-kill recovery (5 runs) & 150s Postgres outage tests
+# 3. Reliability & light-traffic latency tests
 pnpm test:phase3:kill
 pnpm test:phase3:pg
+pnpm test:phase3:fault
+pnpm test:phase3:latency
 
 # 4. 5-round interleaved benchmark (45 sub-runs, log_checkpoints=on)
 pnpm bench:phase3:step2

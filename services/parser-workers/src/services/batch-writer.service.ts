@@ -1,4 +1,5 @@
 import type { InsertLog } from '@logpulse/database';
+import { workerConfig } from '../config/env.js';
 import { classifySinkError, toError } from '../lib/errors.js';
 import { ackMessages } from '../lib/stream.js';
 import { clearFailureRecords } from './failure-tracker.service.js';
@@ -28,8 +29,19 @@ export async function writeWithIsolation(items: BatchItem[], sink: LogSink): Pro
 
   const insertStart = performance.now();
   try {
-    await sink.writeBatch(items.map((item) => item.log));
+    const written = await sink.writeBatch(items.map((item) => item.log));
+    const insertedCount = typeof written === 'number' ? written : items.length;
+    const conflictSkipped = Math.max(0, items.length - insertedCount);
+    if (conflictSkipped > 0) {
+      console.log(`[Sink] ON CONFLICT DO NOTHING skipped=${conflictSkipped} inserted=${insertedCount}`);
+    }
     const insertMs = performance.now() - insertStart;
+
+    // TEST-ONLY FAULT HOOK: abort process strictly after DB commit and before Redis XACK.
+    if (workerConfig.testFaultAfterInsertBeforeAck) {
+      console.error(`[TEST FAULT] Exiting immediately after sink insert (inserted=${insertedCount}) and before XACK`);
+      process.exit(1);
+    }
 
     const ackStart = performance.now();
     const ids = items.map((item) => item.streamId);

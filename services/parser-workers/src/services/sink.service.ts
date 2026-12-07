@@ -1,7 +1,7 @@
 import { adminPool, db, logsNormalized, type InsertLog } from '@logpulse/database';
 
 export interface LogSink {
-  writeBatch(logs: InsertLog[]): Promise<void>;
+  writeBatch(logs: InsertLog[]): Promise<number | void>;
   close?(): Promise<void>;
 }
 
@@ -22,12 +22,13 @@ const UNNEST_SQL = `
  * Legacy Drizzle multi-row VALUES sink (kept as baseline/control).
  */
 export class PostgresLogSink implements LogSink {
-  async writeBatch(logs: InsertLog[]): Promise<void> {
-    if (logs.length === 0) return;
-    await db
+  async writeBatch(logs: InsertLog[]): Promise<number> {
+    if (logs.length === 0) return 0;
+    const res = await db
       .insert(logsNormalized)
       .values(logs)
       .onConflictDoNothing({ target: [logsNormalized.eventId, logsNormalized.timestamp] });
+    return (res as { rowCount?: number | null }).rowCount ?? logs.length;
   }
 }
 
@@ -35,10 +36,10 @@ export class PostgresLogSink implements LogSink {
  * Step 2 PostgreSQL UNNEST sink (fixed 12 array parameters via adminPool).
  */
 export class PostgresUnnestSink implements LogSink {
-  async writeBatch(logs: InsertLog[]): Promise<void> {
-    if (logs.length === 0) return;
+  async writeBatch(logs: InsertLog[]): Promise<number> {
+    if (logs.length === 0) return 0;
     const now = new Date();
-    await adminPool.query(UNNEST_SQL, [
+    const res = await adminPool.query(UNNEST_SQL, [
       logs.map((l) => l.id),
       logs.map((l) => l.eventId),
       logs.map((l) => l.timestamp),
@@ -52,6 +53,7 @@ export class PostgresUnnestSink implements LogSink {
       logs.map((l) => JSON.stringify(l.attributes ?? {})),
       logs.map((l) => l.raw)
     ]);
+    return res.rowCount ?? logs.length;
   }
 }
 

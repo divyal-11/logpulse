@@ -26,5 +26,7 @@ export const workerConfig = {
   blockMs: useAccumulator ? Math.min(configuredBlock, flushIntervalMs) : configuredBlock,
   janitorIntervalMs: Number(process.env.JANITOR_INTERVAL_MS) || 30_000,
   janitorMinIdleMs: Number(process.env.JANITOR_MIN_IDLE_MS) || 60_000,
-  maxDeliveryAttempts: Number(process.env.WORKER_MAX_RETRIES) || 3
+  maxDeliveryAttempts: Number(process.env.WORKER_MAX_RETRIES) || 3,
+  // TEST-ONLY FAULT HOOK (off by default): aborts worker immediately after DB insert succeeds and before XACK.
+  testFaultAfterInsertBeforeAck: process.env.WORKER_TEST_FAULT_AFTER_INSERT_BEFORE_XACK === 'true'
 } as const;
