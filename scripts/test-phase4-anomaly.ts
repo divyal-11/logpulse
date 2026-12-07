@@ -94,6 +94,26 @@ async function main() {
       })
     })).json();
 
+    // Also test a pure out-of-order anomaly using only KNOWN templates (zero unseen templates, zero ERRORs)
+    const orderSwapScore = await (await fetch(`${ANOMALY_URL}/score`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        session_id: 'live-order-swap-check',
+        logs: [
+          { message: 'Order confirmation sent for order 9101', level: 'INFO', hostname: 'app-node-01' },
+          { message: 'User 9002 authenticated from 10.0.1.12', level: 'INFO', hostname: 'app-node-01' },
+          { message: 'Order confirmation sent for order 9102', level: 'INFO', hostname: 'app-node-01' },
+          { message: 'Added item 992 to cart session 4002', level: 'INFO', hostname: 'app-node-01' },
+          { message: 'Payment authorized amount 31 ms tx 8124', level: 'INFO', hostname: 'app-node-01' },
+          { message: 'Loaded catalog page 2 in 11 ms', level: 'INFO', hostname: 'app-node-01' }
+        ]
+      })
+    })).json();
+    if (!orderSwapScore.is_anomaly) {
+      throw new Error(`Expected known-template out-of-order sequence to trigger anomaly, got: ${JSON.stringify(orderSwapScore)}`);
+    }
+
     // 4. Stream another clean batch (30 logs) through the live loop & confirm 0 false-positive incidents
     for (let i = 30; i < 35; i++) await sendLogs('checkout-api', makeNormalBatch(i));
     await waitUntil(async () => Number((await pool.query('SELECT COUNT(*)::int AS c FROM logs_normalized')).rows[0].c) === 210, 15_000, 100);
@@ -131,7 +151,10 @@ async function main() {
         healthAfterTrain,
         directScoreCheck: {
           normalIsAnomaly: normalScore.is_anomaly,
-          normalScore: normalScore.anomaly_score
+          normalScore: normalScore.anomaly_score,
+          knownTemplateOrderSwapIsAnomaly: orderSwapScore.is_anomaly,
+          knownTemplateOrderSwapScore: orderSwapScore.anomaly_score,
+          knownTemplateOrderSwapBigramNovelty: orderSwapScore.features.seq_bigram_novelty
         },
         falsePositivesOnCleanTraffic: falsePositivesAfterNormal,
         silentAnomalyDetectionLatencyMs: detectionLatencyMs,

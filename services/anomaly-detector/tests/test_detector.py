@@ -96,3 +96,55 @@ def test_fastapi_train_score_and_health(tmp_path: Path, monkeypatch):
     body = bad_resp.json()
     assert body["is_anomaly"] is True
     assert body["features"]["error_fatal_ratio"] == 0.0
+
+
+def test_precision_recall_across_normal_and_mixed_anomalies():
+    engine = AnomalyModelEngine()
+    engine.fit([_normal_window(i) for i in range(20)], contamination=0.05)
+
+    normal_eval = [_normal_window(100 + i) for i in range(20)]
+
+    # 3 distinct realistic anomaly modes (5 windows each = 15 anomaly windows):
+    # (1) Pure order reversal / skipped workflow step using KNOWN templates only (zero unseen templates, zero ERRORs)
+    order_anomalies = [
+        [
+            {"message": f"Order confirmation sent for order {4000 + i}", "level": "INFO", "hostname": "web-01"},
+            {"message": f"User {100 + i} authenticated from 10.0.1.11", "level": "INFO", "hostname": "web-01"},
+            {"message": f"Order confirmation sent for order {4001 + i}", "level": "INFO", "hostname": "web-01"},
+            {"message": f"Added item {500 + i} to cart session {900 + i}", "level": "INFO", "hostname": "web-01"},
+            {"message": f"Payment authorized amount 42 ms tx {8000 + i}", "level": "INFO", "hostname": "web-01"},
+            {"message": f"Loaded catalog page 1 in 12 ms", "level": "INFO", "hostname": "web-01"},
+        ]
+        for i in range(5)
+    ]
+    # (2) Brute-force / repetitive retry burst (all INFO/WARN)
+    burst_anomalies = [
+        [
+            {"message": f"Failed password for invalid user admin from 192.168.1.{10 + (j % 3)} port {40000 + j} ssh2", "level": "WARN", "hostname": "ssh-01"}
+            for j in range(30)
+        ]
+        for _ in range(5)
+    ]
+    # (3) DB error flood
+    error_anomalies = [
+        [
+            {"message": f"Loaded catalog page {j % 3} in 12 ms", "level": "ERROR", "hostname": "web-01"}
+            for j in range(12)
+        ]
+        for _ in range(5)
+    ]
+
+    all_anomalies = order_anomalies + burst_anomalies + error_anomalies
+    fp = sum(1 for w in normal_eval if engine.score_window(w).is_anomaly)
+    tp = sum(1 for w in all_anomalies if engine.score_window(w).is_anomaly)
+    fn = len(all_anomalies) - tp
+
+    precision = tp / max(1, tp + fp)
+    recall = tp / max(1, tp + fn)
+    f1 = (2 * precision * recall) / max(1e-9, precision + recall)
+
+    assert fp <= 1
+    assert recall >= 0.90
+    assert f1 >= 0.90
+    print(f"[Eval] normal={len(normal_eval)} anomalies={len(all_anomalies)} TP={tp} FP={fp} FN={fn} precision={precision:.3f} recall={recall:.3f} f1={f1:.3f}")
+

@@ -175,7 +175,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-logpulse_admin}:${POSTGRES_PASSWORD:-logpulse_secure_password}@postgres:5432/${POSTGRES_DB:-logpulse}
       ANOMALY_DETECTOR_PORT: 8000
-      ANOMALY_MODEL_PATH: ${ANOMALY_MODEL_PATH:-/tmp/logpulse_iforest.joblib}
+      ANOMALY_MODEL_PATH: ${ANOMALY_MODEL_PATH:-/models/logpulse_iforest.joblib}
       ANOMALY_POLL_INTERVAL_SECONDS: ${ANOMALY_POLL_INTERVAL_SECONDS:-2}
       ANOMALY_WINDOW_SECONDS: ${ANOMALY_WINDOW_SECONDS:-10}
       ANOMALY_MIN_WINDOW_LOGS: ${ANOMALY_MIN_WINDOW_LOGS:-5}
@@ -183,6 +183,8 @@ services:
       ANOMALY_CONTAMINATION: ${ANOMALY_CONTAMINATION:-0.05}
       ANOMALY_ENABLE_LOOP: ${ANOMALY_ENABLE_LOOP:-true}
       ANOMALY_INCIDENT_COOLDOWN_SECONDS: ${ANOMALY_INCIDENT_COOLDOWN_SECONDS:-30}
+    volumes:
+      - anomaly_models:/models
     depends_on:
       postgres:
         condition: service_healthy
@@ -218,3 +220,4 @@ volumes:
   postgres_data:
   redis_data:
   minio_data:
+  anomaly_models:

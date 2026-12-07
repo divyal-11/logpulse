@@ -5,6 +5,15 @@ import psycopg2
 import psycopg2.extras
 
 
+def _parse_stream_id(event_id: str | None) -> tuple[int, int]:
+    if not event_id or "-" not in event_id:
+        return (0, 0)
+    parts = event_id.split("-", 1)
+    if parts[0].isdigit() and parts[1].isdigit():
+        return (int(parts[0]), int(parts[1]))
+    return (0, 0)
+
+
 class AnomalyRepository:
     """PostgreSQL data access for fetching log windows, backfilling templates, and writing incidents."""
 
@@ -19,10 +28,14 @@ class AnomalyRepository:
         with self._connect() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
             cur.execute(
                 """
-                SELECT id::text AS id, timestamp, ingested_at, service_name, hostname, level, message, event_template
+                SELECT id::text AS id, event_id, timestamp, ingested_at, service_name, hostname, level, message, event_template
                 FROM logs_normalized
                 WHERE ingested_at >= %s
-                ORDER BY ingested_at ASC, id ASC
+                ORDER BY
+                  ingested_at ASC,
+                  CASE WHEN event_id ~ '^[0-9]+-[0-9]+$' THEN split_part(event_id, '-', 1)::bigint ELSE 0 END ASC,
+                  CASE WHEN event_id ~ '^[0-9]+-[0-9]+$' THEN split_part(event_id, '-', 2)::bigint ELSE 0 END ASC,
+                  id ASC
                 LIMIT %s
                 """,
                 (since, limit),
@@ -32,19 +45,30 @@ class AnomalyRepository:
     def fetch_logs_after_cursor(
         self,
         last_ingested_at: datetime,
+        last_event_id: str,
         last_id: str,
         limit: int = 5_000,
     ) -> list[dict[str, Any]]:
+        c_ms, c_seq = _parse_stream_id(last_event_id)
         with self._connect() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
             cur.execute(
                 """
-                SELECT id::text AS id, timestamp, ingested_at, service_name, hostname, level, message, event_template
-                FROM logs_normalized
-                WHERE ingested_at > %s OR (ingested_at = %s AND id::text > %s)
-                ORDER BY ingested_at ASC, id ASC
+                WITH ordered AS (
+                  SELECT
+                    id::text AS id, event_id, timestamp, ingested_at, service_name, hostname, level, message, event_template,
+                    CASE WHEN event_id ~ '^[0-9]+-[0-9]+$' THEN split_part(event_id, '-', 1)::bigint ELSE 0 END AS s_ms,
+                    CASE WHEN event_id ~ '^[0-9]+-[0-9]+$' THEN split_part(event_id, '-', 2)::bigint ELSE 0 END AS s_seq
+                  FROM logs_normalized
+                  WHERE ingested_at >= %s
+                )
+                SELECT id, event_id, timestamp, ingested_at, service_name, hostname, level, message, event_template
+                FROM ordered
+                WHERE ingested_at > %s
+                   OR (ingested_at = %s AND (s_ms > %s OR (s_ms = %s AND (s_seq > %s OR (s_seq = %s AND id > %s)))))
+                ORDER BY ingested_at ASC, s_ms ASC, s_seq ASC, id ASC
                 LIMIT %s
                 """,
-                (last_ingested_at, last_ingested_at, last_id, limit),
+                (last_ingested_at, last_ingested_at, last_ingested_at, c_ms, c_ms, c_seq, c_seq, last_id, limit),
             )
             return [dict(r) for r in cur.fetchall()]
 

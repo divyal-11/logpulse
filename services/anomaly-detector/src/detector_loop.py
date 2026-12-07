@@ -65,22 +65,25 @@ class DetectorLoop:
         self._running = False
         self._task: asyncio.Task[None] | None = None
         self._cursor_ts = datetime.now(timezone.utc)
+        self._cursor_event_id = "0-0"
         self._cursor_id = ""
         self._bootstrap_logs: list[dict[str, Any]] = []
         self._pending_logs: list[dict[str, Any]] = []
 
     def reset_cursor(self, since: datetime | None = None) -> None:
         self._cursor_ts = since or datetime.now(timezone.utc)
+        self._cursor_event_id = "0-0"
         self._cursor_id = ""
         self._bootstrap_logs.clear()
         self._pending_logs.clear()
 
     def step_once(self) -> int:
-        rows = self._repo.fetch_logs_after_cursor(self._cursor_ts, self._cursor_id)
+        rows = self._repo.fetch_logs_after_cursor(self._cursor_ts, self._cursor_event_id, self._cursor_id)
         if not rows:
             return 0
 
         self._cursor_ts = rows[-1]["ingested_at"]
+        self._cursor_event_id = str(rows[-1].get("event_id") or "0-0")
         self._cursor_id = rows[-1]["id"]
         engine = self._engine_ref["engine"]
 
