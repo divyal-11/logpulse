@@ -22,6 +22,10 @@ export const adminPool = new Pool({
   connectionTimeoutMillis: 5000
 });
 
+adminPool.on('error', (err) => {
+  console.error('[Postgres AdminPool Error]', err.message);
+});
+
 export const db = drizzle(adminPool, { schema });
 
 /**
@@ -34,6 +38,10 @@ export const readOnlyPool = new Pool({
   idleTimeoutMillis: 10000,
   connectionTimeoutMillis: 3000,
   statement_timeout: 2000 // 2-second hard ceiling per query
+});
+
+readOnlyPool.on('error', (err) => {
+  console.error('[Postgres ReadOnlyPool Error]', err.message);
 });
 
 export const dbReadOnly = drizzle(readOnlyPool, { schema });

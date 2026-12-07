@@ -13,15 +13,22 @@
     "dev:workers": "pnpm --filter @logpulse/parser-workers dev",
     "dev:web": "pnpm --filter @logpulse/web dev",
     "replay": "tsx scripts/replay-logs.ts",
+    "test:phase2:kill": "tsx scripts/test-kill-recovery.ts",
+    "test:phase2:dlq": "tsx scripts/test-malformed-dlq.ts",
+    "test:phase2:pg": "tsx scripts/test-pg-outage.ts",
+    "test:phase2:backpressure": "tsx scripts/test-backpressure.ts",
+    "bench:phase2": "tsx scripts/benchmark-phase2.ts",
     "lint": "pnpm -r run lint",
     "typecheck": "pnpm -r run typecheck",
     "clean": "pnpm -r exec rimraf dist .turbo"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
+    "@types/pg": "^8.23.1",
+    "ioredis": "^5.11.1",
+    "pg": "^8.23.1",
     "rimraf": "^6.0.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   }
 }
-

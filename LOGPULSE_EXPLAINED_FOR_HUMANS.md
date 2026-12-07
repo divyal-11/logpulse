@@ -154,7 +154,15 @@ What happens if a worker suddenly loses power halfway through a batch?
 ### Step 5: Front-Gate Backpressure (`backpressure.middleware.ts` + `backlog.service.ts`)
 What happens if all workers fall behind and the Redis holding pen starts filling up?
 * Earlier, we set `MAXLEN ~ 1,000,000` on Redis as an emergency memory safety net. Relying on that alone would silently push old, unprocessed boxes off the back of the conveyor belt—or hit our 512MB RAM wall (`noeviction`) and crash!
-* **The Solution:** Before letting new trucks unload into Redis, the Ingest API checks how many boxes are waiting (`lag + pending`, cached for 1 second so we don't bother Redis on every single request). If the queue passes **200,000 logs**, the front gate politely holds up a **"503 Busy — Try Again in 5 Seconds" (`Retry-After`)** sign *before* counting against the sender's rate limit!
+* **The Solution:** Before letting new trucks unload into Redis, the Ingest API checks how many unread boxes are waiting (`lag + pending`, or `XRANGE` from `last-delivered-id` if `lag` is null—cached for 1 second with shared in-flight requests). If the queue passes **200,000 logs**, the front gate politely holds up a **"503 Busy — Try Again in 5 Seconds" (`Retry-After`)** sign *before* counting against the sender's rate limit!
+
+### Step 6: Live Crash & Stress Testing (`docs/PHASE2_RESULTS.md`)
+We proved the whole Phase 2 pipeline on real Docker containers (PostgreSQL 16 + Redis 7):
+* Killed a worker hard mid-batch (`taskkill /F`) and watched the janitor rescue all 25 stranded logs with **zero duplicates** across 5,000 logs.
+* Sent malformed binary/text lines and confirmed they landed safely in `stream:logs:dead-letter` while valid logs reached Postgres.
+* Turned off the PostgreSQL container completely mid-stream, turned it back on, and confirmed **500/500 logs arrived safely with an empty dead-letter stream**.
+* Flooded the API with zero workers until it returned `503 Retry-After: 5`, restarted a worker, and verified automatic recovery.
+* Benchmarked 10,000 logs end-to-end (`72,910 logs/sec` ingest burst, `3,259 logs/sec` drain across 2 workers into Postgres).
 
 ---
 
