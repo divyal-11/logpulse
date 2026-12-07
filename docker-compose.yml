@@ -94,6 +94,7 @@ services:
       BACKPRESSURE_RETRY_AFTER_SECONDS: ${BACKPRESSURE_RETRY_AFTER_SECONDS:-5}
       REDIS_STREAM_RAW: ${REDIS_STREAM_RAW:-stream:logs:raw}
       REDIS_CONSUMER_GROUP: ${REDIS_CONSUMER_GROUP:-group:parsers}
+      REDIS_ARCHIVER_CONSUMER_GROUP: ${REDIS_ARCHIVER_CONSUMER_GROUP:-group:archiver}
     depends_on:
       redis:
         condition: service_healthy
@@ -131,6 +132,35 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    networks:
+      - logpulse-net
+
+  archiver:
+    build:
+      context: .
+      dockerfile: services/archiver/Dockerfile
+    restart: unless-stopped
+    environment:
+      REDIS_URL: redis://redis:6379
+      REDIS_STREAM_RAW: ${REDIS_STREAM_RAW:-stream:logs:raw}
+      REDIS_ARCHIVER_CONSUMER_GROUP: ${REDIS_ARCHIVER_CONSUMER_GROUP:-group:archiver}
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      MINIO_BUCKET_NAME: ${MINIO_BUCKET_NAME:-logpulse-cold-archive}
+      S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      ARCHIVER_CHUNK_MAX_BYTES: ${ARCHIVER_CHUNK_MAX_BYTES:-1048576}
+      ARCHIVER_FLUSH_INTERVAL_MS: ${ARCHIVER_FLUSH_INTERVAL_MS:-300000}
+      ARCHIVER_BATCH_SIZE: ${ARCHIVER_BATCH_SIZE:-500}
+      ARCHIVER_BLOCK_MS: ${ARCHIVER_BLOCK_MS:-2000}
+      ARCHIVER_JANITOR_INTERVAL_MS: ${ARCHIVER_JANITOR_INTERVAL_MS:-60000}
+      ARCHIVER_JANITOR_MIN_IDLE_MS: ${ARCHIVER_JANITOR_MIN_IDLE_MS:-420000}
+      ARCHIVER_TEST_FAULT_AFTER_UPLOAD_BEFORE_XACK: ${ARCHIVER_TEST_FAULT_AFTER_UPLOAD_BEFORE_XACK:-false}
+    depends_on:
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
     networks:
       - logpulse-net
 

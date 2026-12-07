@@ -8,6 +8,7 @@ export const config = {
   rateLimitPerMinute: Number(process.env.INGEST_RATE_LIMIT_PER_MINUTE) || 5000,
   streamKey: process.env.REDIS_STREAM_RAW || 'stream:logs:raw',
   consumerGroup: process.env.REDIS_CONSUMER_GROUP || 'group:parsers',
+  archiverConsumerGroup: process.env.REDIS_ARCHIVER_CONSUMER_GROUP || 'group:archiver',
   maxStreamLen: 1_000_000,
   // Default 200k is well below MAXLEN (1,000,000) to leave an 800k headroom buffer:
   // backpressure pauses new ingestion before MAXLEN silently trims unprocessed logs

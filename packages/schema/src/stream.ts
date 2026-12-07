@@ -3,7 +3,8 @@ import { z } from 'zod';
 export const REDIS_KEYS = {
   STREAM_RAW_LOGS: 'stream:logs:raw',
   STREAM_DEAD_LETTER: 'stream:logs:dead-letter',
-  CONSUMER_GROUP_PARSERS: 'group:parsers'
+  CONSUMER_GROUP_PARSERS: 'group:parsers',
+  CONSUMER_GROUP_ARCHIVER: 'group:archiver'
 } as const;
 
 /**

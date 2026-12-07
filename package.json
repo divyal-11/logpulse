@@ -26,11 +26,13 @@
     "test:phase3:pg": "tsx scripts/test-step2-pg.ts",
     "test:phase3:fault": "tsx scripts/test-step2-fault-xack.ts",
     "test:phase3:latency": "tsx scripts/test-step2-latency.ts",
+    "test:phase3:archiver": "tsx scripts/test-step3-archiver.ts",
     "lint": "pnpm -r run lint",
     "typecheck": "pnpm -r run typecheck",
     "clean": "pnpm -r exec rimraf dist .turbo"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1185.0",
     "@types/node": "^22.10.2",
     "@types/pg": "^8.23.1",
     "ioredis": "^5.11.1",

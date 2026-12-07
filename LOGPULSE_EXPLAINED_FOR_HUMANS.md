@@ -162,11 +162,34 @@ We proved the whole Phase 2 pipeline on real Docker containers (PostgreSQL 16 + 
 * Sent malformed binary/text lines and confirmed they landed safely in `stream:logs:dead-letter` while valid logs reached Postgres.
 * Turned off the PostgreSQL container completely mid-stream, turned it back on, and confirmed **500/500 logs arrived safely with an empty dead-letter stream**.
 * Flooded the API with zero workers until it returned `503 Retry-After: 5`, restarted a worker, and verified automatic recovery.
-* Benchmarked 10,000 logs end-to-end (`72,910 logs/sec` ingest burst, `3,259 logs/sec` drain across 2 workers into Postgres).
+* Benchmarked 10,000 logs end-to-end (note: those initial Phase 2 host numbers went through the Windows-to-WSL2 port forward, which added a ~48 ms stall on 16–65 KB Postgres payloads; later containerized benchmarks eliminated that host bottleneck).
 
 ---
 
-## Chapter 6: How to Explain This Project in an Interview (60 Seconds)
+## Chapter 6: What Did We Build in Phase 3? (Micro-Batching & The Cold Vault)
+
+In **Phase 3**, we removed two bottlenecks: how quickly workers pack boxes into PostgreSQL, and how long-term raw backups stay safe outside the database.
+
+### 1. Packing Boxes Faster (`BatchAccumulator` + PostgreSQL `UNNEST`)
+On a clean Compose network with `200,000` pre-filled logs, inserting into PostgreSQL still accounted for **88%–95%** of worker time:
+* Instead of writing a `50`-row SQL `VALUES` query (`600` parameters) every loop, workers now buffer logs in memory and flush when they hit **`500` logs OR `100` milliseconds** (`WORKER_FLUSH_SIZE=500`, `WORKER_FLUSH_INTERVAL_MS=100`), using a `12`-array `UNNEST` query (`PostgresUnnestSink`).
+* **Measured drain results across `5` interleaved rounds (`200,000` logs):**
+  * **1 worker:** `5,799–12,868` logs/sec (median **`10,948`** vs old `4,765` logs/sec; ranges overlap on 1 slow run).
+  * **2 workers:** **`10,952–19,548`** logs/sec (median **`18,240`** vs old `7,818` logs/sec and `500`-row `VALUES` control `7,603` logs/sec — strictly separated across every run).
+  * **4 workers:** `8,969–24,624` logs/sec (median **`22,474`** vs old `11,520` logs/sec and control `14,745` logs/sec; ranges overlap on slow runs).
+* **Light-traffic trade-off (`10` logs/sec for `60` s):** Without the accumulator, single arrivals hit Postgres in **`6.57 ms`** (`p50`) / **`23.41 ms`** (`p99`). With the accumulator, quiet arrivals wait for the `100 ms` timer and land in **`103.54 ms`** (`p50`) / **`111.19 ms`** (`p99`).
+* **Fault tests passed:** `5/5` hard-kill runs (`15,000 / 15,000` stored once), `5/5` post-insert/pre-`XACK` crash runs (`500` duplicates skipped cleanly by `ON CONFLICT DO NOTHING`), and a `150.9`-second PostgreSQL outage (`1,350 / 1,350` delivered with `0` lost and `0` dead-lettered).
+
+### 2. The Cold Storage Vault (`services/archiver` + MinIO Vault)
+PostgreSQL is great for fast search, but keeping every raw line forever in Postgres gets expensive. So we added a second independent team (**`group:archiver`**) watching the exact same Redis stream (`stream:logs:raw`):
+* **Gzip Chunks:** The archiver reads raw logs, packs them into compressed `.jsonl.gz` bundles up to **`1 MiB` (`1,048,576` bytes) or `5` minutes** (both configurable), and uploads them to the **`logpulse-cold-archive`** bucket via S3 (`@aws-sdk/client-s3`). Compression shrank `~347 KB` raw batches down to **`32–36 KB`**.
+* **Overwrite-Safe Keys:** Every object is named by UTC date/hour and exact stream ID range (`YYYY/MM/DD/HH/<firstStreamId>_<lastStreamId>.jsonl.gz`), so re-trying after a crash overwrites the same file instead of duplicating data.
+* **Protecting the Slowest Reader:** The Ingest API now checks backlog on **both** `group:parsers` and `group:archiver` and triggers `503` backpressure using whichever lags most—so if MinIO goes down while Postgres workers stay caught up, Redis won't trim unarchived raw logs.
+* **Verified live:** Mid-chunk `docker kill`, post-upload/pre-`XACK` exit fault, and full `docker stop` MinIO outage recovery all finished with **1,000 / 1,000 entries archived in exact single chunks (`0` missing, `0` duplicates)**.
+
+---
+
+## Chapter 7: How to Explain This Project in an Interview (60 Seconds)
 
 When anyone asks: *"What is LogPulse?"*, tell them this:
 

@@ -139,6 +139,25 @@ describe('Ingest API Backpressure & Backlog Cache', () => {
     expect(mockXinfo).toHaveBeenCalledTimes(2);
   });
 
+  it('uses the highest backlog across group:parsers and group:archiver to trigger 503', async () => {
+    mockXinfo.mockResolvedValue([
+      ['name', config.consumerGroup, 'pending', 5, 'lag', 10],
+      ['name', config.archiverConsumerGroup, 'pending', 0, 'lag', config.streamMaxBacklog + 1]
+    ]);
+
+    const res = await postIngest();
+
+    expect(res.status).toBe(503);
+    expect(res.headers.get('retry-after')).toBe(String(config.backpressureRetryAfterSeconds));
+    expect(res.body).toEqual({
+      error: 'Service Unavailable: stream backlog exceeded',
+      backlog: config.streamMaxBacklog + 1,
+      limit: config.streamMaxBacklog
+    });
+    expect(mockCheckRateLimit).not.toHaveBeenCalled();
+    expect(mockProduceBatch).not.toHaveBeenCalled();
+  });
+
   it('responds 503 when XINFO fails (Redis down) without touching rate limiter', async () => {
     mockXinfo.mockRejectedValue(new Error('connect ECONNREFUSED 127.0.0.1:6379'));
 
