@@ -1,13 +1,15 @@
 import { workerConfig } from '../config/env.js';
 import { ackMessages, decodeStreamEntry } from '../lib/stream.js';
 import { sendToDeadLetter } from './dead-letter.service.js';
+import { clearFailureRecords, getFailureRecord } from './failure-tracker.service.js';
 import { processBatch } from './processor.service.js';
 import type { LogSink } from './sink.service.js';
 
 export type RecoveryOutcome = 'reclaimed' | 'quarantined' | 'skipped';
 
 /**
- * Recovers a single idle PEL entry or quarantines poison pills after 3 failed deliveries.
+ * Recovers an idle PEL entry. Never dead-letters entries whose last failure was transient;
+ * only data errors (or unrecorded hard crashes) count toward the 3-attempt poison-pill rule.
  */
 export async function recoverClaimedEntry(
   streamId: string,
@@ -17,12 +19,14 @@ export async function recoverClaimedEntry(
 ): Promise<RecoveryOutcome> {
   if (!fields) {
     await ackMessages([streamId]);
+    await clearFailureRecords([streamId]);
     return 'skipped';
   }
 
   const msg = decodeStreamEntry(streamId, fields);
+  const prior = await getFailureRecord(streamId);
 
-  if (attempts > workerConfig.maxDeliveryAttempts) {
+  if (prior?.lastKind !== 'transient' && attempts > workerConfig.maxDeliveryAttempts) {
     await sendToDeadLetter({
       message: msg,
       reason: 'max_retries_exceeded',
@@ -30,23 +34,27 @@ export async function recoverClaimedEntry(
       deliveryAttempts: attempts
     });
     await ackMessages([streamId]);
+    await clearFailureRecords([streamId]);
     return 'quarantined';
   }
 
-  const result = await processBatch([msg], sink, attempts);
-  if (result.deadLettered > 0) return 'quarantined';
-  if (result.failed === 0) return 'reclaimed';
+  const res = await processBatch([msg], sink, attempts);
+  if (res.deadLettered > 0) return 'quarantined';
+  if (res.transientError) return 'skipped';
+  if (res.failed === 0) return 'reclaimed';
 
-  const error = result.errors[0];
-  if (attempts >= workerConfig.maxDeliveryAttempts) {
+  const dataAttempts = prior ? prior.dataFailures + 1 : attempts;
+  if (dataAttempts >= workerConfig.maxDeliveryAttempts) {
+    const error = res.errors[0];
     await sendToDeadLetter({
       message: msg,
       reason: 'max_retries_exceeded',
       errorMessage: error?.message || 'Processing failed on final delivery attempt',
       stackTrace: error?.stack,
-      deliveryAttempts: attempts
+      deliveryAttempts: dataAttempts
     });
     await ackMessages([streamId]);
+    await clearFailureRecords([streamId]);
     return 'quarantined';
   }
 
