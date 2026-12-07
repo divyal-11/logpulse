@@ -44,5 +44,6 @@ models/*.pkl
 # Data / Datasets
 data/raw/
 data/processed/
+!data/loghub/*.log
 *.csv.gz
 *.tar.gz
