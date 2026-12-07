@@ -111,11 +111,12 @@ LogPulse is the **Automated International Courier Hub** that fixes all three pro
 
 In **Step 2**, we built the **Universal Translators** (`services/parser-workers/src/parsers/`):
 
-### 1. The 4 Language Translators:
-* **`syslog.parser.ts`**: Knows how to read Linux OS logs (`<34>1 ... sshd`).
-* **`nginx.parser.ts`**: Knows how to read website traffic logs (`192.168.1.50 ... [26/Nov/2026] "GET /api"`).
-* **`hdfs.parser.ts`**: Knows how to read big data storage logs (`081109 203518 ... DataNode`).
-* **`json.parser.ts`**: Knows how to read app developer logs (`{ "user_id": 42 }`).
+### 1. The 5 Language Translators (`services/parser-workers/src/parsers/`):
+* **`syslog.parser.ts`**: Reads Linux OS & OpenSSH logs (`<34>1 ...` RFC 5424 and `Dec 10 06:55:46 LabSZ sshd[24200]: ...` RFC 3164).
+* **`nginx.parser.ts`**: Reads website traffic logs (`192.168.1.50 ... [26/Nov/2026] "GET /api"`).
+* **`hdfs.parser.ts`**: Reads big data storage logs (`081109 203518 ... DataNode`).
+* **`bgl.parser.ts`**: Reads LogHub BlueGene/L supercomputer traces (`APPREAD 1117869872 ... RAS APP FATAL`).
+* **`json.parser.ts`**: Reads app developer logs (`{ "user_id": 42 }`).
 
 ### 2. The Traffic Router (`detector.ts`):
 Looks at any incoming raw string:
@@ -191,7 +192,7 @@ PostgreSQL is great for fast search, but keeping every raw line forever in Postg
 
 ## Chapter 7: What Did We Build in Phase 4? (The ML Sniffer Dog)
 
-Traditional monitoring looks only for the word `"ERROR"`. In **Phase 4** ([`services/anomaly-detector`](../services/anomaly-detector)), we taught a Python ML service to spot abnormal behavior even when every log says `"INFO"`:
+Traditional monitoring looks only for the word `"ERROR"`. In **Phase 4** ([`services/anomaly-detector`](services/anomaly-detector)), we taught a Python ML service to spot abnormal behavior even when every log says `"INFO"`:
 1. **Stripping Random Variables (`Drain3`):** `Drain3` turns variable details (IPs, UUIDs, numbers, HDFS block IDs) into clean reusable templates (`<IP>`, `<BLK>`, `<NUM>`) and saves them back onto `logs_normalized.event_template`.
 2. **Reading Logs in Exact Arrival Order:** Because 500-row micro-batches share one database insert timestamp (`ingested_at`), sorting by random UUID `id` scrambled event order during training (`known_bigrams = 36`). Sorting instead by `(ingested_at, stream_ms, stream_seq)` kept exact arrival order (`known_bigrams = 6`), allowing sequence-transition detection to work cleanly.
 3. **Scoring Window Rhythm (`IsolationForest`):** Every window measures 9 numbers: log volume, distinct templates, unseen templates, template entropy, `WARN`/`ERROR` ratios, host count, max repeat burst, and novel template-to-template transitions (`seq_bigram_novelty`), persisted in the `anomaly_models` Docker volume (`/models/logpulse_iforest.joblib`).
@@ -204,7 +205,7 @@ Traditional monitoring looks only for the word `"ERROR"`. In **Phase 4** ([`serv
 
 ## Chapter 8: What Did We Build in Phase 5? (The AI Detective & Approval Gate)
 
-When `anomaly-detector` flags a suspicious window in `incident_reports` (`status = TRIAGING`), our **LangGraph agent** ([`services/triage-agent`](../services/triage-agent)) automatically takes over in 5 clean steps:
+When `anomaly-detector` flags a suspicious window in `incident_reports` (`status = TRIAGING`), our **LangGraph agent** ([`services/triage-agent`](services/triage-agent)) automatically takes over in 5 clean steps:
 1. **Read-Only Evidence Gathering:** Runs SQL queries strictly through PostgreSQL's `logpulse_agent_readonly` sandbox (`SELECT`-only, `2s` query timeout) + an application SQL guard rejecting `DELETE`/`DROP`/stacked queries (`SQLSTATE 42501` verified live).
 2. **Pattern Analysis & MITRE ATT&CK Mapping:** Summarizes top Drain3 templates, log levels, affected hosts, and correlates attack signatures (`T1003 - OS Credential Dumping`, `T1110 - Brute Force`, `T1048 - Exfiltration`, etc.) plus mitigation steps.
 3. **Human-in-the-Loop Breakpoint:** LangGraph compiles with `interrupt_before=["finalize_decision"]`, writes its triage report (`status = AWAITING_APPROVAL`), and **waits for a human analyst** before closing or approving the incident via `POST /incidents/{id}/review`.
@@ -214,9 +215,9 @@ When `anomaly-detector` flags a suspicious window in `incident_reports` (`status
 
 ## Chapter 9: What Did We Build in Phase 6? (The Next.js Command Center)
 
-Finally, we replaced the blank starter in [`apps/web`](../apps/web) with a **Next.js 15 Command Center** (`http://localhost:3000`) styled cleanly on a `#090A0C` ink-dark palette without clutter:
+Finally, we replaced the blank starter in [`apps/web`](apps/web) with a **Next.js 15 Command Center** (`http://localhost:3000`) styled cleanly on a `#090A0C` ink-dark palette without clutter:
 1. **Live Telemetry & Charting:** Shows real-time health for all 5 pipeline services (`ingest-api`, `redis-streams`, `postgres-hot`, `anomaly-detector`, `triage-agent`), Redis lag, Drain3 coverage, and a Recharts volume + anomaly score chart.
-2. **Virtualized Log Explorer (`@tanstack/react-virtual`):** Smoothly scrolls normalized rows, filters by service/level/format (`JSON`, `SYSLOG`, `HDFS`, `NGINX`), toggles raw messages vs Drain3 templates, and expands full JSON attributes & raw strings.
+2. **Virtualized Log Explorer (`@tanstack/react-virtual`):** Smoothly scrolls normalized rows, filters by service/level/format (`JSON`, `SYSLOG`, `HDFS`, `NGINX`, `CUSTOM_TEXT`/BGL), toggles raw messages vs Drain3 templates, and expands full JSON attributes & raw strings.
 3. **Interactive HITL Review:** Displays the 5-step LangGraph progress tracker, MITRE ATT&CK badge, cited log filter, and **Approve / Dismiss** controls (`pnpm test:phase6:web`: `200 OK` SSR, `5/5` services healthy, `25` cited logs filtered, end-to-end review finalized `APPROVED`).
 
 ---
@@ -225,9 +226,11 @@ Finally, we replaced the blank starter in [`apps/web`](../apps/web) with a **Nex
 
 When anyone asks: *"What is LogPulse?"*, tell them this:
 
-> *"In real enterprises, servers produce millions of logs every hour in wildly different formats like Linux Syslog, Nginx web traffic, and HDFS. During an outage, writing all these logs directly to a database causes write-lock saturation and crashes the platform. Furthermore, simple error filters miss subtle cyberattacks that produce zero error keywords.*
+> *"In real enterprises, servers produce thousands of logs per second in wildly different formats like Linux Syslog, Nginx, HDFS, and JSON. Writing logs row-by-row straight to a database causes write saturation and crashes the platform, while keyword-based alerts miss silent sequence anomalies with zero `ERROR` strings.*
 >
-> ***LogPulse solves this in three steps:***
-> 1. *It buffers high-frequency logs in Redis Streams in under 5ms so databases never choke.*
-> 2. *It auto-detects and normalizes multi-vendor formats into an OpenTelemetry standard using a crash-resilient worker pool.*
-> 3. *It uses Machine Learning (Isolation Forest) to detect abnormal event sequences, and an AI Agent (LangGraph) to autonomously triage incidents with human-in-the-loop review."*
+> ***LogPulse solves this end-to-end:***
+> 1. *An async Fastify API ingests logs into **Redis Streams** with token rate limiting and dual-group backpressure checking whichever consumer lags most.*
+> 2. *A crash-resilient worker pool normalizes multi-vendor formats into OpenTelemetry/ECS, micro-batches `500` rows/`100 ms` into partitioned **PostgreSQL** via `UNNEST` (`18.2k`–`22.5k` logs/sec across 2–4 workers), and archives gzip JSONL chunks to **MinIO / S3** with deterministic overwrite keys (`0` lost across `150.9 s` DB outages and MinIO stops).*
+> 3. ***Drain3 + Isolation Forest** mines templates and flags distribution/sequence anomalies (tested on synthetic workloads and `6,000` real **LogHub** HDFS/OpenSSH/BGL traces), handing incidents to a **LangGraph** triage agent with a read-only PostgreSQL sandbox, MITRE ATT&CK correlation, and human-in-the-loop approval in a **Next.js 15 Command Center**."*
+
+*(All measured results and benchmark tables are documented in [`docs/`](docs).)*
