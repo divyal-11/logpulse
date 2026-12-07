@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #090a0c;
+  --bg-surface: #111317;
+  --bg-elevated: #171a20;
+  --border-hairline: #22262e;
+  --border-strong: #313744;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a7b3;
+  --text-muted: #6e7582;
+  --accent-teal: #14b8a6;
+  --accent-amber: #f59e0b;
+  --accent-crimson: #ef4444;
+  --accent-cobalt: #38bdf8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Restrained scrollbar for high-density dark console */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 3px;
+}

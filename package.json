@@ -29,6 +29,8 @@
     "test:phase3:archiver": "tsx scripts/test-step3-archiver.ts",
     "test:phase4:anomaly": "tsx scripts/test-phase4-anomaly.ts",
     "test:phase5:triage": "tsx scripts/test-phase5-triage.ts",
+    "demo:seed": "tsx scripts/seed-demo.ts",
+    "test:phase6:web": "tsx scripts/test-phase6-web.ts",
     "lint": "pnpm -r run lint",
     "typecheck": "pnpm -r run typecheck",
     "clean": "pnpm -r exec rimraf dist .turbo"

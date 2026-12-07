@@ -222,6 +222,32 @@ services:
     networks:
       - logpulse-net
 
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: logpulse-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    environment:
+      PORT: 3000
+      DATABASE_RO_URL: postgresql://${POSTGRES_RO_USER:-logpulse_agent_readonly}:${POSTGRES_RO_PASSWORD:-agent_readonly_pass}@postgres:5432/${POSTGRES_DB:-logpulse}
+      REDIS_URL: redis://redis:6379
+      REDIS_STREAM_RAW: ${REDIS_STREAM_RAW:-stream:logs:raw}
+      INGEST_API_URL: http://ingest-api:4000
+      ANOMALY_DETECTOR_URL: http://anomaly-detector:8000
+      TRIAGE_AGENT_URL: http://triage-agent:8001
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ingest-api:
+        condition: service_healthy
+    networks:
+      - logpulse-net
+
   replay:
     profiles: ["tools"]
     build:

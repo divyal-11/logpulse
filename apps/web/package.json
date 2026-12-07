@@ -6,12 +6,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@logpulse/database": "workspace:*",
     "@logpulse/schema": "workspace:*",
     "@tanstack/react-virtual": "^3.11.2",
     "clsx": "^2.1.1",
+    "ioredis": "^5.4.2",
     "lucide-react": "^0.468.0",
     "next": "15.1.0",
     "react": "^19.0.0",
@@ -28,4 +31,3 @@
     "typescript": "^5.7.2"
   }
 }
-

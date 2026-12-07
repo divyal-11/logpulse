@@ -211,7 +211,16 @@ When `anomaly-detector` flags a suspicious window in `incident_reports` (`status
 
 ---
 
-## Chapter 9: How to Explain This Project in an Interview (60 Seconds)
+## Chapter 9: What Did We Build in Phase 6? (The Next.js Command Center)
+
+Finally, we replaced the blank starter in [`apps/web`](../apps/web) with a **Next.js 15 Command Center** (`http://localhost:3000`) styled cleanly on a `#090A0C` ink-dark palette without clutter:
+1. **Live Telemetry & Charting:** Shows real-time health for all 5 pipeline services (`ingest-api`, `redis-streams`, `postgres-hot`, `anomaly-detector`, `triage-agent`), Redis lag, Drain3 coverage, and a Recharts volume + anomaly score chart.
+2. **Virtualized Log Explorer (`@tanstack/react-virtual`):** Smoothly scrolls normalized rows, filters by service/level/format (`JSON`, `SYSLOG`, `HDFS`, `NGINX`), toggles raw messages vs Drain3 templates, and expands full JSON attributes & raw strings.
+3. **Interactive HITL Review:** Displays the 5-step LangGraph progress tracker, MITRE ATT&CK badge, cited log filter, and **Approve / Dismiss** controls (`pnpm test:phase6:web`: `200 OK` SSR, `5/5` services healthy, `25` cited logs filtered, end-to-end review finalized `APPROVED`).
+
+---
+
+## Chapter 10: How to Explain This Project in an Interview (60 Seconds)
 
 When anyone asks: *"What is LogPulse?"*, tell them this:
 

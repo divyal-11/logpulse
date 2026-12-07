@@ -72,6 +72,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@logpulse/database':
+        specifier: workspace:*
+        version: link:../../packages/database
       '@logpulse/schema':
         specifier: workspace:*
         version: link:../../packages/schema
@@ -81,6 +84,9 @@ importers:
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
+      ioredis:
+        specifier: ^5.4.2
+        version: 5.11.1
       lucide-react:
         specifier: ^0.468.0
         version: 0.468.0(react@19.3.1)
