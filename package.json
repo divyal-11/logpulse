@@ -17,6 +17,7 @@
     "test:phase2:dlq": "tsx scripts/test-malformed-dlq.ts",
     "test:phase2:pg": "tsx scripts/test-pg-outage.ts",
     "test:phase2:backpressure": "tsx scripts/test-backpressure.ts",
+    "test:phase2:ratelimit": "tsx scripts/test-rate-limit.ts",
     "bench:phase2": "tsx scripts/benchmark-phase2.ts",
     "lint": "pnpm -r run lint",
     "typecheck": "pnpm -r run typecheck",
