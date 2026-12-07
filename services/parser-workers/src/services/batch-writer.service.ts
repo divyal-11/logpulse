@@ -19,36 +19,47 @@ export interface BatchWriteResult {
   ackedIds: string[];
   transientError: Error | null;
   dataFailures: DataFailure[];
+  insertMs: number;
+  ackMs: number;
 }
 
 export async function writeWithIsolation(items: BatchItem[], sink: LogSink): Promise<BatchWriteResult> {
-  if (items.length === 0) return { stored: 0, ackedIds: [], transientError: null, dataFailures: [] };
+  if (items.length === 0) return { stored: 0, ackedIds: [], transientError: null, dataFailures: [], insertMs: 0, ackMs: 0 };
 
+  const insertStart = performance.now();
   try {
     await sink.writeBatch(items.map((item) => item.log));
+    const insertMs = performance.now() - insertStart;
+
+    const ackStart = performance.now();
     const ids = items.map((item) => item.streamId);
     await ackMessages(ids);
     await clearFailureRecords(ids);
-    return { stored: items.length, ackedIds: ids, transientError: null, dataFailures: [] };
+    const ackMs = performance.now() - ackStart;
+
+    return { stored: items.length, ackedIds: ids, transientError: null, dataFailures: [], insertMs, ackMs };
   } catch (rawErr) {
+    const insertMs = performance.now() - insertStart;
     const error = toError(rawErr);
     if (classifySinkError(error) === 'transient') {
-      return { stored: 0, ackedIds: [], transientError: error, dataFailures: [] };
+      return { stored: 0, ackedIds: [], transientError: error, dataFailures: [], insertMs, ackMs: 0 };
     }
     if (items.length === 1) {
-      return { stored: 0, ackedIds: [], transientError: null, dataFailures: [{ streamId: items[0].streamId, error }] };
+      return { stored: 0, ackedIds: [], transientError: null, dataFailures: [{ streamId: items[0].streamId, error }], insertMs, ackMs: 0 };
     }
 
     const mid = Math.floor(items.length / 2);
     const left = await writeWithIsolation(items.slice(0, mid), sink);
-    if (left.transientError) return left;
+    if (left.transientError) return { ...left, insertMs: insertMs + left.insertMs };
 
     const right = await writeWithIsolation(items.slice(mid), sink);
     return {
       stored: left.stored + right.stored,
       ackedIds: [...left.ackedIds, ...right.ackedIds],
       transientError: right.transientError,
-      dataFailures: [...left.dataFailures, ...right.dataFailures]
+      dataFailures: [...left.dataFailures, ...right.dataFailures],
+      insertMs: insertMs + left.insertMs + right.insertMs,
+      ackMs: left.ackMs + right.ackMs
     };
   }
 }

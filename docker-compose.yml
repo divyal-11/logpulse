@@ -39,7 +39,7 @@ services:
       - logpulse-net
 
   minio:
-    image: minio/minio:latest
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
     container_name: logpulse-minio
     restart: unless-stopped
     ports:
@@ -60,7 +60,7 @@ services:
       - logpulse-net
 
   minio-init:
-    image: minio/mc:latest
+    image: pgsty/mc:RELEASE.2026-11-12T00-00-00Z
     container_name: logpulse-minio-init
     depends_on:
       minio:

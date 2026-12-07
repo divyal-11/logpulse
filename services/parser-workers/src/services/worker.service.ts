@@ -1,5 +1,6 @@
 import { redis } from '../lib/redis.js';
 import { computeBackoffMs, sleepAbortable } from '../lib/backoff.js';
+import { logCumulativeTimings } from '../lib/metrics.js';
 import { decodeStreamEntry, type StreamMessage } from '../lib/stream.js';
 import { workerConfig } from '../config/env.js';
 import { processBatch } from './processor.service.js';
@@ -18,6 +19,7 @@ export class ConsumerWorker {
     while (this.running) {
       const res = await processBatch(messages, this.sink, attempt + 1);
       if (!res.transientError) {
+        logCumulativeTimings(workerConfig.consumerName);
         if (res.stored > 0 || res.deadLettered > 0 || res.failed > 0) {
           console.log(`[Worker] Processed batch: stored=${res.stored}, deadLettered=${res.deadLettered}, failed=${res.failed}`);
         }

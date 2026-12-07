@@ -1,4 +1,5 @@
 import { parseStreamEntry } from '../parsers/index.js';
+import { recordStageTimings } from '../lib/metrics.js';
 import { ackMessages, type StreamMessage } from '../lib/stream.js';
 import { writeWithIsolation, type BatchItem } from './batch-writer.service.js';
 import { sendToDeadLetter } from './dead-letter.service.js';
@@ -10,6 +11,7 @@ export async function processBatch(messages: StreamMessage[], sink: LogSink, del
   const batchItems: BatchItem[] = [];
   const dlqAckIds: string[] = [];
 
+  const parseStart = performance.now();
   for (const msg of messages) {
     const parsed = parseStreamEntry(msg.streamId, msg.raw);
     if (!parsed.success) {
@@ -25,10 +27,14 @@ export async function processBatch(messages: StreamMessage[], sink: LogSink, del
     }
     batchItems.push({ streamId: msg.streamId, log: validated.log });
   }
+  const parseMs = performance.now() - parseStart;
 
+  let dlqAckMs = 0;
   if (dlqAckIds.length > 0) {
+    const ackStart = performance.now();
     await ackMessages(dlqAckIds);
     await clearFailureRecords(dlqAckIds);
+    dlqAckMs = performance.now() - ackStart;
   }
 
   const res = await writeWithIsolation(batchItems, sink);
@@ -40,6 +46,8 @@ export async function processBatch(messages: StreamMessage[], sink: LogSink, del
     const transientIds = batchItems.filter((i) => !handled.has(i.streamId)).map((i) => i.streamId);
     await recordFailure(transientIds, 'transient');
   }
+
+  recordStageTimings({ logs: res.stored, parseMs, insertMs: res.insertMs, ackMs: res.ackMs + dlqAckMs });
 
   return {
     stored: res.stored,
