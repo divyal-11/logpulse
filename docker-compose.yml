@@ -196,6 +196,32 @@ services:
     networks:
       - logpulse-net
 
+  triage-agent:
+    build:
+      context: services/triage-agent
+      dockerfile: Dockerfile
+    container_name: logpulse-triage-agent
+    restart: unless-stopped
+    ports:
+      - "${TRIAGE_AGENT_PORT:-8001}:8001"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-logpulse_admin}:${POSTGRES_PASSWORD:-logpulse_secure_password}@postgres:5432/${POSTGRES_DB:-logpulse}
+      DATABASE_RO_URL: postgresql://${POSTGRES_RO_USER:-logpulse_agent_readonly}:${POSTGRES_RO_PASSWORD:-agent_readonly_pass}@postgres:5432/${POSTGRES_DB:-logpulse}
+      TRIAGE_AGENT_PORT: 8001
+      TRIAGE_POLL_INTERVAL_SECONDS: ${TRIAGE_POLL_INTERVAL_SECONDS:-2}
+      TRIAGE_ENABLE_LOOP: ${TRIAGE_ENABLE_LOOP:-true}
+      TRIAGE_SURROUNDING_MINUTES: ${TRIAGE_SURROUNDING_MINUTES:-10}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - logpulse-net
+
   replay:
     profiles: ["tools"]
     build:

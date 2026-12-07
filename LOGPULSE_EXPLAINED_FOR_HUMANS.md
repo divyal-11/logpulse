@@ -201,7 +201,17 @@ Traditional monitoring looks only for the word `"ERROR"`. In **Phase 4** ([`serv
 
 ---
 
-## Chapter 8: How to Explain This Project in an Interview (60 Seconds)
+## Chapter 8: What Did We Build in Phase 5? (The AI Detective & Approval Gate)
+
+When `anomaly-detector` flags a suspicious window in `incident_reports` (`status = TRIAGING`), our **LangGraph agent** ([`services/triage-agent`](../services/triage-agent)) automatically takes over in 5 clean steps:
+1. **Read-Only Evidence Gathering:** Runs SQL queries strictly through PostgreSQL's `logpulse_agent_readonly` sandbox (`SELECT`-only, `2s` query timeout) + an application SQL guard rejecting `DELETE`/`DROP`/stacked queries (`SQLSTATE 42501` verified live).
+2. **Pattern Analysis & MITRE ATT&CK Mapping:** Summarizes top Drain3 templates, log levels, affected hosts, and correlates attack signatures (`T1003 - OS Credential Dumping`, `T1110 - Brute Force`, `T1048 - Exfiltration`, etc.) plus mitigation steps.
+3. **Human-in-the-Loop Breakpoint:** LangGraph compiles with `interrupt_before=["finalize_decision"]`, writes its triage report (`status = AWAITING_APPROVAL`), and **waits for a human analyst** before closing or approving the incident via `POST /incidents/{id}/review`.
+4. **Measured End-to-End Chain (`pnpm test:phase5:triage`):** From sending `80` silent `/etc/shadow` probe logs into `POST /api/v1/ingest`, PostgreSQL storage, ML detection, and autonomous LangGraph triage to `AWAITING_APPROVAL` took **`1,439 ms`** (`T1003`, `25` cited logs, `3` mitigations), followed cleanly by `APPROVE` -> `APPROVED`.
+
+---
+
+## Chapter 9: How to Explain This Project in an Interview (60 Seconds)
 
 When anyone asks: *"What is LogPulse?"*, tell them this:
 

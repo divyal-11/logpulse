@@ -1,0 +1,141 @@
+import os
+from pathlib import Path
+import sys
+
+os.environ["TRIAGE_ENABLE_LOOP"] = "false"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from fastapi.testclient import TestClient  # noqa: E402
+import pytest  # noqa: E402
+from src.graph import TriageWorkflow  # noqa: E402
+from src.mitre import correlate_mitre_attack  # noqa: E402
+from src.sql_sandbox import validate_readonly_sql  # noqa: E402
+import main as app_module  # noqa: E402
+
+
+class FakeSandbox:
+    def health_check(self) -> bool:
+        return True
+
+    def fetch_surrounding_logs(self, cited_log_ids, detected_at, window_minutes=10, limit=60):
+        return [
+            {
+                "id": "11111111-1111-4111-8111-111111111111",
+                "timestamp": "2026-12-08T00:00:00+00:00",
+                "service_name": "checkout-api",
+                "hostname": "app-node-01",
+                "level": "INFO",
+                "format": "JSON",
+                "event_template": "Unexpected shadow token probe target /etc/shadow",
+                "message": "Unexpected shadow token exfiltration probe slice 1 target /etc/shadow",
+            }
+        ]
+
+
+class FakeRepo:
+    def __init__(self) -> None:
+        self.store = {
+            "99999999-9999-4999-8999-999999999999": {
+                "id": "99999999-9999-4999-8999-999999999999",
+                "title": "Sequence/Distribution Anomaly on checkout-api",
+                "severity": "CRITICAL",
+                "status": "TRIAGING",
+                "detected_at": "2026-12-08T00:00:00+00:00",
+                "anomaly_score": 0.86,
+                "cited_log_ids": ["11111111-1111-4111-8111-111111111111"],
+            }
+        }
+
+    def fetch_by_id(self, incident_id: str):
+        return self.store.get(incident_id)
+
+    def list_incidents(self, status=None, limit=50):
+        return list(self.store.values())
+
+    def save_triage_draft(self, incident_id, root_cause_summary, mitre_attack_technique, mitigation_steps, cited_log_ids):
+        row = self.store[incident_id]
+        row["status"] = "AWAITING_APPROVAL"
+        row["root_cause_summary"] = root_cause_summary
+        row["mitre_attack_technique"] = mitre_attack_technique
+        row["mitigation_steps"] = mitigation_steps
+        row["cited_log_ids"] = cited_log_ids
+
+    def finalize_decision(self, incident_id, final_status, approved_by, root_cause_summary=None):
+        row = self.store[incident_id]
+        row["status"] = final_status
+        row["approved_by"] = approved_by
+        row["approved_at"] = "2026-12-08T00:05:00+00:00"
+        if root_cause_summary:
+            row["root_cause_summary"] = root_cause_summary
+        return row
+
+
+def test_sql_sandbox_blocks_mutations_and_injection():
+    assert validate_readonly_sql("SELECT count(*) FROM logs_normalized;") == "SELECT count(*) FROM logs_normalized"
+    for bad in [
+        "DELETE FROM logs_normalized",
+        "DROP TABLE incident_reports",
+        "SELECT 1; DROP TABLE logs_normalized",
+        "UPDATE logs_normalized SET level='INFO'",
+        "INSERT INTO logs_normalized VALUES ('a')",
+    ]:
+        with pytest.raises(ValueError):
+            validate_readonly_sql(bad)
+
+
+def test_mitre_attack_correlation():
+    c1 = correlate_mitre_attack(["Unexpected shadow token probe /etc/shadow"], [], "Anomaly")
+    assert c1.technique.startswith("T1003")
+
+    c2 = correlate_mitre_attack(["Failed password for invalid user admin ssh2"], [], "Anomaly")
+    assert c2.technique.startswith("T1110")
+
+    c3 = correlate_mitre_attack(["Unauthorized bulk table dump slice 0"], [], "Anomaly")
+    assert c3.technique.startswith("T1048")
+
+
+def test_langgraph_hitl_pause_and_resume():
+    repo = FakeRepo()
+    wf = TriageWorkflow(sandbox=FakeSandbox(), repo=repo)  # type: ignore[arg-type]
+    inc_id = "99999999-9999-4999-8999-999999999999"
+
+    paused = wf.run_triage(repo.store[inc_id])
+    assert paused["status"] == "AWAITING_APPROVAL"
+    assert repo.store[inc_id]["mitre_attack_technique"].startswith("T1003")
+    assert len(repo.store[inc_id]["mitigation_steps"]) >= 2
+
+    # Assert LangGraph actually paused right before finalize_decision
+    snap = wf.graph.get_state({"configurable": {"thread_id": inc_id}})
+    assert "finalize_decision" in snap.next
+
+    final = wf.submit_review(inc_id, decision="APPROVE", analyst="divya", notes="Rotated keys")
+    assert final["status"] == "APPROVED"
+    assert repo.store[inc_id]["approved_by"] == "divya"
+    assert "Rotated keys" in repo.store[inc_id]["root_cause_summary"]
+
+
+def test_fastapi_triage_and_review_endpoints(monkeypatch):
+    fake_repo = FakeRepo()
+    fake_sandbox = FakeSandbox()
+    fake_wf = TriageWorkflow(sandbox=fake_sandbox, repo=fake_repo)  # type: ignore[arg-type]
+    monkeypatch.setattr(app_module, "repo", fake_repo)
+    monkeypatch.setattr(app_module, "sandbox", fake_sandbox)
+    monkeypatch.setattr(app_module, "workflow", fake_wf)
+
+    client = TestClient(app_module.app)
+    health = client.get("/health").json()
+    assert health["graph_ready"] is True
+    assert health["readonly_db"] == "connected"
+
+    inc_id = "99999999-9999-4999-8999-999999999999"
+    triage_res = client.post(f"/incidents/{inc_id}/triage")
+    assert triage_res.status_code == 200
+    assert triage_res.json()["status"] == "AWAITING_APPROVAL"
+
+    review_res = client.post(
+        f"/incidents/{inc_id}/review",
+        json={"decision": "DISMISS", "analyst": "oncall-01", "notes": "Planned pen-test"},
+    )
+    assert review_res.status_code == 200
+    assert review_res.json()["status"] == "DISMISSED"
+    assert review_res.json()["approved_by"] == "oncall-01"

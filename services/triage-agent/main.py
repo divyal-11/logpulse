@@ -1,25 +1,89 @@
-"""
-LogPulse Autonomous Incident Triage Agent
-LangGraph StateMachine with Read-Only SQL Diagnostics & Human-in-the-Loop Review
-"""
+from contextlib import asynccontextmanager
 import os
-from fastapi import FastAPI
-from dotenv import load_dotenv
+from typing import Literal
 
-load_dotenv(dotenv_path="../../.env")
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 
-app = FastAPI(title="LogPulse Incident Triage Agent", version="0.1.0")
+from src.config import load_config
+from src.graph import TriageWorkflow
+from src.repository import IncidentRepository
+from src.sql_sandbox import ReadOnlySqlSandbox
+from src.triage_loop import TriageLoop
+
+cfg = load_config()
+repo = IncidentRepository(cfg.database_url)
+sandbox = ReadOnlySqlSandbox(cfg.database_ro_url)
+workflow = TriageWorkflow(sandbox=sandbox, repo=repo, surrounding_minutes=cfg.surrounding_minutes)
+loop = TriageLoop(cfg=cfg, repo=repo, workflow=workflow)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    if cfg.enable_loop:
+        await loop.start()
+    yield
+    await loop.stop()
+
+
+app = FastAPI(title="LogPulse Incident Triage Agent", version="0.2.0", lifespan=lifespan)
+
+
+class ReviewRequest(BaseModel):
+    decision: Literal["APPROVE", "DISMISS"]
+    analyst: str = "soc-analyst"
+    notes: str = ""
+
 
 @app.get("/health")
 def health_check():
+    ro_ok = sandbox.health_check()
     return {
         "status": "healthy",
         "service": "triage-agent",
-        "graph_ready": False
+        "graph_ready": workflow.graph is not None,
+        "readonly_db": "connected" if ro_ok else "disconnected",
     }
+
+
+@app.get("/incidents")
+def list_incidents(status: str | None = None, limit: int = 50):
+    return {"incidents": repo.list_incidents(status=status, limit=limit)}
+
+
+@app.get("/incidents/{incident_id}")
+def get_incident(incident_id: str):
+    row = repo.fetch_by_id(incident_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Incident not found")
+    return row
+
+
+@app.post("/incidents/{incident_id}/triage")
+def trigger_triage(incident_id: str):
+    incident = repo.fetch_by_id(incident_id)
+    if not incident:
+        raise HTTPException(status_code=404, detail="Incident not found")
+    workflow.run_triage(incident)
+    return repo.fetch_by_id(incident_id)
+
+
+@app.post("/incidents/{incident_id}/review")
+def review_incident(incident_id: str, req: ReviewRequest):
+    incident = repo.fetch_by_id(incident_id)
+    if not incident:
+        raise HTTPException(status_code=404, detail="Incident not found")
+    workflow.submit_review(
+        incident_id=incident_id,
+        decision=req.decision,
+        analyst=req.analyst,
+        notes=req.notes,
+    )
+    return repo.fetch_by_id(incident_id)
+
 
 if __name__ == "__main__":
     import uvicorn
-    port = int(os.getenv("TRIAGE_AGENT_PORT", "8001"))
-    uvicorn.run(app, host="0.0.0.0", port=port)
 
+    port = int(os.getenv("TRIAGE_AGENT_PORT", str(cfg.port)))
+    uvicorn.run(app, host="0.0.0.0", port=port)
