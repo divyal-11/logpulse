@@ -154,4 +154,42 @@ describe('JanitorService crash recovery & transient-safe 3-strike dead-letter', 
     expect(mockAck).toHaveBeenCalledWith([streamId]);
     expect(mockDeadLetter).not.toHaveBeenCalled();
   });
+
+  it('does not quarantine after 3 transient failures followed by 1 data failure (quarantines only on 3rd data failure)', async () => {
+    const streamId = '1732583921000-6';
+    const sink: LogSink = { writeBatch: vi.fn().mockRejectedValue(makeTransientError('connect ECONNREFUSED')) };
+    const msg = decodeStreamEntry(streamId, sampleFields);
+    const janitor = new JanitorService(sink);
+
+    // 3 transient failures (deliveryCount reaches 3)
+    await processBatch([msg], sink, 1);
+    mockAutoClaim.mockResolvedValueOnce(['0-0', [[streamId, sampleFields]]]);
+    mockGetPending.mockResolvedValueOnce(new Map([[streamId, 2]]));
+    expect(await janitor.runOnce()).toEqual({ reclaimed: 0, quarantined: 0 });
+    mockAutoClaim.mockResolvedValueOnce(['0-0', [[streamId, sampleFields]]]);
+    mockGetPending.mockResolvedValueOnce(new Map([[streamId, 3]]));
+    expect(await janitor.runOnce()).toEqual({ reclaimed: 0, quarantined: 0 });
+
+    // Delivery 4: 1st permanent data failure must NOT trigger quarantine despite attempts=4 > 3
+    (sink.writeBatch as ReturnType<typeof vi.fn>).mockRejectedValue(makeDataError('invalid byte sequence'));
+    mockAutoClaim.mockResolvedValueOnce(['0-0', [[streamId, sampleFields]]]);
+    mockGetPending.mockResolvedValueOnce(new Map([[streamId, 4]]));
+    expect(await janitor.runOnce()).toEqual({ reclaimed: 0, quarantined: 0 });
+    expect(mockDeadLetter).not.toHaveBeenCalled();
+
+    // Delivery 5: 2nd data failure must STILL NOT trigger quarantine (lastKind='data', dataFailures=2, attempts=5)
+    mockAutoClaim.mockResolvedValueOnce(['0-0', [[streamId, sampleFields]]]);
+    mockGetPending.mockResolvedValueOnce(new Map([[streamId, 5]]));
+    expect(await janitor.runOnce()).toEqual({ reclaimed: 0, quarantined: 0 });
+    expect(mockDeadLetter).not.toHaveBeenCalled();
+
+    // Delivery 6: 3rd permanent data failure quarantines it cleanly
+    mockAutoClaim.mockResolvedValueOnce(['0-0', [[streamId, sampleFields]]]);
+    mockGetPending.mockResolvedValueOnce(new Map([[streamId, 6]]));
+    expect(await janitor.runOnce()).toEqual({ reclaimed: 0, quarantined: 1 });
+    expect(mockDeadLetter).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: 'max_retries_exceeded', deliveryAttempts: 3 })
+    );
+    expect(mockAck).toHaveBeenCalledWith([streamId]);
+  });
 });

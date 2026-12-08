@@ -26,19 +26,21 @@ export async function recoverClaimedEntry(
   const msg = decodeStreamEntry(streamId, fields);
   const prior = await getFailureRecord(streamId);
 
-  if (prior?.lastKind !== 'transient' && attempts > workerConfig.maxDeliveryAttempts) {
+  // When a failure record exists, quarantine strictly by permanent dataFailures rather than
+  // raw XPENDING delivery attempts; with no record (hard crash loop), fall back to attempts.
+  if (prior ? prior.dataFailures >= workerConfig.maxDeliveryAttempts : attempts > workerConfig.maxDeliveryAttempts) {
     await sendToDeadLetter({
       message: msg,
       reason: 'max_retries_exceeded',
       errorMessage: `Poison pill exceeded ${workerConfig.maxDeliveryAttempts} deliveries`,
-      deliveryAttempts: attempts
+      deliveryAttempts: prior ? prior.dataFailures : attempts
     });
     await ackMessages([streamId]);
     await clearFailureRecords([streamId]);
     return 'quarantined';
   }
 
-  const res = await processBatch([msg], sink, attempts);
+  const res = await processBatch([msg], sink, prior ? prior.dataFailures + 1 : attempts);
   if (res.deadLettered > 0) return 'quarantined';
   if (res.transientError) return 'skipped';
   if (res.failed === 0) return 'reclaimed';
