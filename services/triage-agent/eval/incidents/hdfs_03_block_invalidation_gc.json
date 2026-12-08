@@ -1,0 +1,204 @@
+{
+  "incident_id": "hdfs_03_block_invalidation_gc",
+  "category": "hdfs_storage",
+  "source": "data/loghub/HDFS_2k.log",
+  "source_lines": "1130-1138, 1152-1160",
+  "description": "18 real HDFS lines (1130-1138, 1152-1160) recording NameSystem.delete added to invalidSet followed by FSDataset Deleting block.",
+  "incident": {
+    "id": "f106f0c4-2301-58e8-8c25-6d1d00c70f06",
+    "title": "HDFS block invalidation and cleanup window",
+    "severity": "low",
+    "detected_at": "2008-11-11T02:32:30+00:00",
+    "anomaly_score": 0.45,
+    "service_name": "dfs.FSNamesystem",
+    "cited_log_ids": [
+      "386386ac-a028-57f8-b76e-5ced48ff2a58",
+      "bd3c78ac-9ec7-5664-8149-5f5e9d7d622e",
+      "a14241ec-9bc7-5384-b41c-44defdafe534",
+      "b0f3bb76-c4d7-5c5e-8041-bf92338c98e4",
+      "0fc8ee78-0ebc-5555-a682-190e6f929972"
+    ]
+  },
+  "logs": [
+    {
+      "id": "386386ac-a028-57f8-b76e-5ced48ff2a58",
+      "timestamp": "2008-11-11T02:30:10+00:00",
+      "service_name": "dfs.FSNamesystem",
+      "hostname": "10.251.193.224",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "BLOCK* NameSystem.delete: blk_<BLK> is added to invalidSet of <IP>:50010",
+      "message": "081111 023010 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_-8887373200836701910 is added to invalidSet of 10.251.193.224:50010"
+    },
+    {
+      "id": "bd3c78ac-9ec7-5664-8149-5f5e9d7d622e",
+      "timestamp": "2008-11-11T02:30:11+00:00",
+      "service_name": "dfs.FSNamesystem",
+      "hostname": "10.251.194.213",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "BLOCK* NameSystem.delete: blk_<BLK> is added to invalidSet of <IP>:50010",
+      "message": "081111 023011 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_-1162676743264290624 is added to invalidSet of 10.251.194.213:50010"
+    },
+    {
+      "id": "a14241ec-9bc7-5384-b41c-44defdafe534",
+      "timestamp": "2008-11-11T02:30:11+00:00",
+      "service_name": "dfs.FSNamesystem",
+      "hostname": "10.251.203.179",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "BLOCK* NameSystem.delete: blk_<BLK> is added to invalidSet of <IP>:50010",
+      "message": "081111 023011 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_-5513640508500780385 is added to invalidSet of 10.251.203.179:50010"
+    },
+    {
+      "id": "b0f3bb76-c4d7-5c5e-8041-bf92338c98e4",
+      "timestamp": "2008-11-11T02:30:11+00:00",
+      "service_name": "dfs.FSNamesystem",
+      "hostname": "10.251.71.146",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "BLOCK* NameSystem.delete: blk_<BLK> is added to invalidSet of <IP>:50010",
+      "message": "081111 023011 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_-7767902948513849386 is added to invalidSet of 10.251.71.146:50010"
+    },
+    {
+      "id": "0fc8ee78-0ebc-5555-a682-190e6f929972",
+      "timestamp": "2008-11-11T02:30:13+00:00",
+      "service_name": "dfs.FSNamesystem",
+      "hostname": "10.250.5.161",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "BLOCK* NameSystem.delete: blk_<BLK> is added to invalidSet of <IP>:50010",
+      "message": "081111 023013 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_-5382946262718129284 is added to invalidSet of 10.250.5.161:50010"
+    },
+    {
+      "id": "0da95f41-6021-5593-a709-87a22d600fb6",
+      "timestamp": "2008-11-11T02:30:13+00:00",
+      "service_name": "dfs.FSNamesystem",
+      "hostname": "10.251.91.229",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "BLOCK* NameSystem.delete: blk_<BLK> is added to invalidSet of <IP>:50010",
+      "message": "081111 023013 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_5668137923110942035 is added to invalidSet of 10.251.91.229:50010"
+    },
+    {
+      "id": "196566c2-6470-56f7-bdb9-86abdac0dead",
+      "timestamp": "2008-11-11T02:30:13+00:00",
+      "service_name": "dfs.FSNamesystem",
+      "hostname": "10.251.75.49",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "BLOCK* NameSystem.delete: blk_<BLK> is added to invalidSet of <IP>:50010",
+      "message": "081111 023013 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_7197514030988119866 is added to invalidSet of 10.251.75.49:50010"
+    },
+    {
+      "id": "281a25a0-396a-5956-b8e2-d1393794aae4",
+      "timestamp": "2008-11-11T02:30:15+00:00",
+      "service_name": "dfs.FSNamesystem",
+      "hostname": "10.250.14.143",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "BLOCK* NameSystem.delete: blk_<BLK> is added to invalidSet of <IP>:50010",
+      "message": "081111 023015 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_-5362598472846558076 is added to invalidSet of 10.250.14.143:50010"
+    },
+    {
+      "id": "5b9f7c96-db19-5fec-921d-8142585dc37b",
+      "timestamp": "2008-11-11T02:30:17+00:00",
+      "service_name": "dfs.FSNamesystem",
+      "hostname": "10.251.203.129",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "BLOCK* NameSystem.delete: blk_<BLK> is added to invalidSet of <IP>:50010",
+      "message": "081111 023017 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_-4269939382058952254 is added to invalidSet of 10.251.203.129:50010"
+    },
+    {
+      "id": "26cecbfc-77e4-54d7-8a92-313094cfabe3",
+      "timestamp": "2008-11-11T02:31:39+00:00",
+      "service_name": "dfs.FSDataset",
+      "hostname": "hdfs-node",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "Deleting block blk_<BLK> file /mnt/hadoop/dfs/data/current/subdir32/blk_<BLK>",
+      "message": "081111 023139 19 INFO dfs.FSDataset: Deleting block blk_-7106479503467535906 file /mnt/hadoop/dfs/data/current/subdir32/blk_-7106479503467535906"
+    },
+    {
+      "id": "0eeac602-dad0-52f0-9170-4773155d8bba",
+      "timestamp": "2008-11-11T02:31:49+00:00",
+      "service_name": "dfs.FSDataset",
+      "hostname": "hdfs-node",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "Deleting block blk_<BLK> file /mnt/hadoop/dfs/data/current/subdir24/blk_<BLK>",
+      "message": "081111 023149 19 INFO dfs.FSDataset: Deleting block blk_-7411858598798393933 file /mnt/hadoop/dfs/data/current/subdir24/blk_-7411858598798393933"
+    },
+    {
+      "id": "03b800a0-13c1-5301-ab11-2be6c788af68",
+      "timestamp": "2008-11-11T02:31:56+00:00",
+      "service_name": "dfs.FSDataset",
+      "hostname": "hdfs-node",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "Deleting block blk_<BLK> file /mnt/hadoop/dfs/data/current/subdir34/blk_<BLK>",
+      "message": "081111 023156 19 INFO dfs.FSDataset: Deleting block blk_-5429479049793046826 file /mnt/hadoop/dfs/data/current/subdir34/blk_-5429479049793046826"
+    },
+    {
+      "id": "be4e8b3a-ef33-59af-8556-3875716a36c0",
+      "timestamp": "2008-11-11T02:31:58+00:00",
+      "service_name": "dfs.FSDataset",
+      "hostname": "hdfs-node",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "Deleting block blk_<BLK> file /mnt/hadoop/dfs/data/current/subdir33/blk_<BLK>",
+      "message": "081111 023158 19 INFO dfs.FSDataset: Deleting block blk_-6431101765137189231 file /mnt/hadoop/dfs/data/current/subdir33/blk_-6431101765137189231"
+    },
+    {
+      "id": "670d10f7-b0ce-5daa-8e17-6b6bfda94f65",
+      "timestamp": "2008-11-11T02:32:16+00:00",
+      "service_name": "dfs.FSDataset",
+      "hostname": "hdfs-node",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "Deleting block blk_<BLK> file /mnt/hadoop/dfs/data/current/subdir38/blk_<BLK>",
+      "message": "081111 023216 19 INFO dfs.FSDataset: Deleting block blk_-2923662094689783995 file /mnt/hadoop/dfs/data/current/subdir38/blk_-2923662094689783995"
+    },
+    {
+      "id": "a1b7ba1b-f86f-5b57-b0ac-bcb816e546a0",
+      "timestamp": "2008-11-11T02:32:22+00:00",
+      "service_name": "dfs.DataNode$DataXceiver",
+      "hostname": "10.250.14.143",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "<IP>:50010 Served block blk_<BLK> to /<IP>",
+      "message": "081111 023222 17683 INFO dfs.DataNode$DataXceiver: 10.250.14.143:50010 Served block blk_-664656559337730574 to /10.250.7.96"
+    },
+    {
+      "id": "4505b8b8-d407-5b93-bdda-e533ea0d77d6",
+      "timestamp": "2008-11-11T02:32:22+00:00",
+      "service_name": "dfs.DataNode$PacketResponder",
+      "hostname": "10.251.37.240",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "Received block blk_<BLK> of size 67108864 from /<IP>",
+      "message": "081111 023222 17788 INFO dfs.DataNode$PacketResponder: Received block blk_3224393364314749254 of size 67108864 from /10.251.37.240"
+    },
+    {
+      "id": "71815889-0f45-56ca-b0c9-2605255c3b6e",
+      "timestamp": "2008-11-11T02:32:29+00:00",
+      "service_name": "dfs.FSDataset",
+      "hostname": "hdfs-node",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "Deleting block blk_<BLK> file /mnt/hadoop/dfs/data/current/subdir7/blk_<BLK>",
+      "message": "081111 023229 19 INFO dfs.FSDataset: Deleting block blk_1483582953997932733 file /mnt/hadoop/dfs/data/current/subdir7/blk_1483582953997932733"
+    },
+    {
+      "id": "1ef7a782-5cd9-5a8b-8bcb-6df6e4e3ca8e",
+      "timestamp": "2008-11-11T02:32:30+00:00",
+      "service_name": "dfs.FSDataset",
+      "hostname": "hdfs-node",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "Deleting block blk_<BLK> file /mnt/hadoop/dfs/data/current/subdir31/blk_<BLK>",
+      "message": "081111 023230 19 INFO dfs.FSDataset: Deleting block blk_-3607708283707030582 file /mnt/hadoop/dfs/data/current/subdir31/blk_-3607708283707030582"
+    }
+  ]
+}

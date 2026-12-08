@@ -1,0 +1,41 @@
+{
+  "incident_id": "ambig_01_sparse_ssh_preauth_close",
+  "category": "sparse_ambiguous",
+  "source": "data/loghub/OpenSSH_2k.log",
+  "source_lines": "177, 184",
+  "description": "2 real OpenSSH lines (177, 184): Connection closed by 194.190.163.22 [preauth] 13 minutes apart with no username or auth failure context.",
+  "incident": {
+    "id": "10e5be1d-fed8-50ba-a0a6-46212544486d",
+    "title": "Sparse SSH preauth disconnect events on LabSZ",
+    "severity": "low",
+    "detected_at": "2026-12-10T08:20:23+00:00",
+    "anomaly_score": 0.52,
+    "service_name": "sshd",
+    "cited_log_ids": [
+      "0ed76d30-8f58-5478-af7f-8a58de615106",
+      "60e58005-b57c-56dd-ad22-74ee48797061"
+    ]
+  },
+  "logs": [
+    {
+      "id": "0ed76d30-8f58-5478-af7f-8a58de615106",
+      "timestamp": "2026-12-10T08:07:00+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Connection closed by <IP> [preauth]",
+      "message": "Dec 10 08:07:00 LabSZ sshd[24336]: Connection closed by 194.190.163.22 [preauth]"
+    },
+    {
+      "id": "60e58005-b57c-56dd-ad22-74ee48797061",
+      "timestamp": "2026-12-10T08:20:23+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Connection closed by <IP> [preauth]",
+      "message": "Dec 10 08:20:23 LabSZ sshd[24358]: Connection closed by 194.190.163.22 [preauth]"
+    }
+  ]
+}

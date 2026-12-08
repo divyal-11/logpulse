@@ -1,0 +1,384 @@
+{
+  "incident_id": "openssh_02_dict_attack_103_ip",
+  "category": "openssh",
+  "source": "data/loghub/OpenSSH_2k.log",
+  "source_lines": "391-426",
+  "description": "36 real OpenSSH lines (lines 391-426) from 103.99.0.122 cycling usernames (ubnt, uucp, sshd, admin, cisco, test, guest).",
+  "incident": {
+    "id": "5bc12477-a42e-5b90-9255-a441f58999bc",
+    "title": "Anomalous SSH log burst on LabSZ (window 02)",
+    "severity": "high",
+    "detected_at": "2026-12-10T09:12:03+00:00",
+    "anomaly_score": 0.91,
+    "service_name": "sshd",
+    "cited_log_ids": [
+      "3382e362-4cac-573a-8b41-90b60216d46b",
+      "408d39c6-c114-5ab6-9755-a087fe40b808",
+      "a7b02afc-92a9-5fe3-842d-970e05668686",
+      "65f5e595-649c-597b-8f4a-0f185df07c50",
+      "34bde17f-b5f9-5911-b57e-4ffa9fa7e16e"
+    ]
+  },
+  "logs": [
+    {
+      "id": "3382e362-4cac-573a-8b41-90b60216d46b",
+      "timestamp": "2026-12-10T09:11:45+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Invalid user ubnt from <IP>",
+      "message": "Dec 10 09:11:45 LabSZ sshd[24456]: Invalid user ubnt from 103.99.0.122"
+    },
+    {
+      "id": "408d39c6-c114-5ab6-9755-a087fe40b808",
+      "timestamp": "2026-12-10T09:11:45+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "input_userauth_request: invalid user ubnt [preauth]",
+      "message": "Dec 10 09:11:45 LabSZ sshd[24456]: input_userauth_request: invalid user ubnt [preauth]"
+    },
+    {
+      "id": "a7b02afc-92a9-5fe3-842d-970e05668686",
+      "timestamp": "2026-12-10T09:11:45+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): check pass; user unknown",
+      "message": "Dec 10 09:11:45 LabSZ sshd[24456]: pam_unix(sshd:auth): check pass; user unknown"
+    },
+    {
+      "id": "65f5e595-649c-597b-8f4a-0f185df07c50",
+      "timestamp": "2026-12-10T09:11:45+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP> ",
+      "message": "Dec 10 09:11:45 LabSZ sshd[24456]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=103.99.0.122 "
+    },
+    {
+      "id": "34bde17f-b5f9-5911-b57e-4ffa9fa7e16e",
+      "timestamp": "2026-12-10T09:11:47+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for invalid user ubnt from <IP> port <PORT> ssh2",
+      "message": "Dec 10 09:11:47 LabSZ sshd[24456]: Failed password for invalid user ubnt from 103.99.0.122 port 60608 ssh2"
+    },
+    {
+      "id": "aa13b82b-f46c-5b20-a85f-532eb6b0e9da",
+      "timestamp": "2026-12-10T09:11:47+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "error: Received disconnect from <IP>: 14: No more user authentication methods available. [preauth]",
+      "message": "Dec 10 09:11:47 LabSZ sshd[24456]: error: Received disconnect from 103.99.0.122: 14: No more user authentication methods available. [preauth]"
+    },
+    {
+      "id": "b93cb78e-1a1d-5abc-8fc1-58a6f9844aad",
+      "timestamp": "2026-12-10T09:11:48+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP>  user=uucp",
+      "message": "Dec 10 09:11:48 LabSZ sshd[24458]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=103.99.0.122  user=uucp"
+    },
+    {
+      "id": "4ea576f0-edcd-5efc-b828-cab5ad90a134",
+      "timestamp": "2026-12-10T09:11:50+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for uucp from <IP> port <PORT> ssh2",
+      "message": "Dec 10 09:11:50 LabSZ sshd[24458]: Failed password for uucp from 103.99.0.122 port 64009 ssh2"
+    },
+    {
+      "id": "a1ee9445-2bfc-5bb1-a88e-3b15bccb7831",
+      "timestamp": "2026-12-10T09:11:50+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "error: Received disconnect from <IP>: 14: No more user authentication methods available. [preauth]",
+      "message": "Dec 10 09:11:50 LabSZ sshd[24458]: error: Received disconnect from 103.99.0.122: 14: No more user authentication methods available. [preauth]"
+    },
+    {
+      "id": "6f9103dd-a4dd-55b6-9bbd-8695a2b345d1",
+      "timestamp": "2026-12-10T09:11:51+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP>  user=sshd",
+      "message": "Dec 10 09:11:51 LabSZ sshd[24460]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=103.99.0.122  user=sshd"
+    },
+    {
+      "id": "f7653c9d-cfd4-551e-b230-58abf566e269",
+      "timestamp": "2026-12-10T09:11:52+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for sshd from <IP> port <PORT> ssh2",
+      "message": "Dec 10 09:11:52 LabSZ sshd[24460]: Failed password for sshd from 103.99.0.122 port 51359 ssh2"
+    },
+    {
+      "id": "92ab5146-9efb-5b46-9e2e-2a28d42352b8",
+      "timestamp": "2026-12-10T09:11:52+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "error: Received disconnect from <IP>: 14: No more user authentication methods available. [preauth]",
+      "message": "Dec 10 09:11:52 LabSZ sshd[24460]: error: Received disconnect from 103.99.0.122: 14: No more user authentication methods available. [preauth]"
+    },
+    {
+      "id": "77aee6ac-e057-5955-a4ff-d520ea7f0b07",
+      "timestamp": "2026-12-10T09:11:53+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Invalid user admin from <IP>",
+      "message": "Dec 10 09:11:53 LabSZ sshd[24462]: Invalid user admin from 103.99.0.122"
+    },
+    {
+      "id": "08a492f5-e942-5592-a9cb-42bf7624f8e4",
+      "timestamp": "2026-12-10T09:11:53+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "input_userauth_request: invalid user admin [preauth]",
+      "message": "Dec 10 09:11:53 LabSZ sshd[24462]: input_userauth_request: invalid user admin [preauth]"
+    },
+    {
+      "id": "5f93df0d-a393-5d12-9f9a-0c70900b15be",
+      "timestamp": "2026-12-10T09:11:53+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): check pass; user unknown",
+      "message": "Dec 10 09:11:53 LabSZ sshd[24462]: pam_unix(sshd:auth): check pass; user unknown"
+    },
+    {
+      "id": "d7cadd8d-6559-57b7-8f97-f9f68d26bd5f",
+      "timestamp": "2026-12-10T09:11:53+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP> ",
+      "message": "Dec 10 09:11:53 LabSZ sshd[24462]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=103.99.0.122 "
+    },
+    {
+      "id": "87b03777-11c6-5b10-8746-1dc151038a02",
+      "timestamp": "2026-12-10T09:11:55+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for invalid user admin from <IP> port <PORT> ssh2",
+      "message": "Dec 10 09:11:55 LabSZ sshd[24462]: Failed password for invalid user admin from 103.99.0.122 port 54739 ssh2"
+    },
+    {
+      "id": "4a3e5130-24f1-5cea-8d4b-8c9ba2e584b6",
+      "timestamp": "2026-12-10T09:11:56+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "error: Received disconnect from <IP>: 14: No more user authentication methods available. [preauth]",
+      "message": "Dec 10 09:11:56 LabSZ sshd[24462]: error: Received disconnect from 103.99.0.122: 14: No more user authentication methods available. [preauth]"
+    },
+    {
+      "id": "284a369c-7a84-5bd8-81e1-10bcadc9217e",
+      "timestamp": "2026-12-10T09:11:56+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Invalid user cisco from <IP>",
+      "message": "Dec 10 09:11:56 LabSZ sshd[24464]: Invalid user cisco from 103.99.0.122"
+    },
+    {
+      "id": "abc254b8-ca6c-56a9-a2c8-6c313683d738",
+      "timestamp": "2026-12-10T09:11:56+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "input_userauth_request: invalid user cisco [preauth]",
+      "message": "Dec 10 09:11:56 LabSZ sshd[24464]: input_userauth_request: invalid user cisco [preauth]"
+    },
+    {
+      "id": "9cdb212f-5d05-5ae7-a8e6-7b8918a94c21",
+      "timestamp": "2026-12-10T09:11:56+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): check pass; user unknown",
+      "message": "Dec 10 09:11:56 LabSZ sshd[24464]: pam_unix(sshd:auth): check pass; user unknown"
+    },
+    {
+      "id": "46b5bb49-f7ed-5fec-a187-f933ab622f8d",
+      "timestamp": "2026-12-10T09:11:56+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP> ",
+      "message": "Dec 10 09:11:56 LabSZ sshd[24464]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=103.99.0.122 "
+    },
+    {
+      "id": "417ea270-3a6d-5ad8-8f74-7e421c494e55",
+      "timestamp": "2026-12-10T09:11:57+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for invalid user cisco from <IP> port <PORT> ssh2",
+      "message": "Dec 10 09:11:57 LabSZ sshd[24464]: Failed password for invalid user cisco from 103.99.0.122 port 58309 ssh2"
+    },
+    {
+      "id": "6366f13c-93e8-5c75-9b79-1a2c9314cfe0",
+      "timestamp": "2026-12-10T09:11:58+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "error: Received disconnect from <IP>: 14: No more user authentication methods available. [preauth]",
+      "message": "Dec 10 09:11:58 LabSZ sshd[24464]: error: Received disconnect from 103.99.0.122: 14: No more user authentication methods available. [preauth]"
+    },
+    {
+      "id": "40ac9316-ba3d-5696-907b-cb6a8ed8b942",
+      "timestamp": "2026-12-10T09:11:58+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Invalid user test from <IP>",
+      "message": "Dec 10 09:11:58 LabSZ sshd[24467]: Invalid user test from 103.99.0.122"
+    },
+    {
+      "id": "ba3868cc-20fa-5992-838c-c3d4fcc604ed",
+      "timestamp": "2026-12-10T09:11:58+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "input_userauth_request: invalid user test [preauth]",
+      "message": "Dec 10 09:11:58 LabSZ sshd[24467]: input_userauth_request: invalid user test [preauth]"
+    },
+    {
+      "id": "0301fa24-5452-5f8c-b60a-fcb62b90d335",
+      "timestamp": "2026-12-10T09:11:58+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): check pass; user unknown",
+      "message": "Dec 10 09:11:58 LabSZ sshd[24467]: pam_unix(sshd:auth): check pass; user unknown"
+    },
+    {
+      "id": "18871f0d-f947-53ff-beb1-005d35fc2635",
+      "timestamp": "2026-12-10T09:11:58+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP> ",
+      "message": "Dec 10 09:11:58 LabSZ sshd[24467]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=103.99.0.122 "
+    },
+    {
+      "id": "46d5a7fb-341a-5c7f-a5ff-44ec1939c678",
+      "timestamp": "2026-12-10T09:12:00+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for invalid user test from <IP> port <PORT> ssh2",
+      "message": "Dec 10 09:12:00 LabSZ sshd[24467]: Failed password for invalid user test from 103.99.0.122 port 60250 ssh2"
+    },
+    {
+      "id": "54beb726-5a24-5313-8f10-183963959d66",
+      "timestamp": "2026-12-10T09:12:00+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "error: Received disconnect from <IP>: 14: No more user authentication methods available. [preauth]",
+      "message": "Dec 10 09:12:00 LabSZ sshd[24467]: error: Received disconnect from 103.99.0.122: 14: No more user authentication methods available. [preauth]"
+    },
+    {
+      "id": "11b7dc25-d5e5-56e2-bb09-b43c397c1275",
+      "timestamp": "2026-12-10T09:12:01+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Invalid user guest from <IP>",
+      "message": "Dec 10 09:12:01 LabSZ sshd[24469]: Invalid user guest from 103.99.0.122"
+    },
+    {
+      "id": "3e80b9c8-a620-5560-9ed2-506eb79ae2ea",
+      "timestamp": "2026-12-10T09:12:01+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "input_userauth_request: invalid user guest [preauth]",
+      "message": "Dec 10 09:12:01 LabSZ sshd[24469]: input_userauth_request: invalid user guest [preauth]"
+    },
+    {
+      "id": "6f656ff7-7b27-5c47-b417-7b3ce1530a3d",
+      "timestamp": "2026-12-10T09:12:01+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): check pass; user unknown",
+      "message": "Dec 10 09:12:01 LabSZ sshd[24469]: pam_unix(sshd:auth): check pass; user unknown"
+    },
+    {
+      "id": "62a9ca2b-746c-5eb5-a99c-eaf766790932",
+      "timestamp": "2026-12-10T09:12:01+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP> ",
+      "message": "Dec 10 09:12:01 LabSZ sshd[24469]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=103.99.0.122 "
+    },
+    {
+      "id": "6c123b82-7c6f-500a-9491-4505cf630aea",
+      "timestamp": "2026-12-10T09:12:03+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for invalid user guest from <IP> port <PORT> ssh2",
+      "message": "Dec 10 09:12:03 LabSZ sshd[24469]: Failed password for invalid user guest from 103.99.0.122 port 63270 ssh2"
+    },
+    {
+      "id": "44329391-c482-5398-817f-d38a1c2c27fe",
+      "timestamp": "2026-12-10T09:12:03+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "error: Received disconnect from <IP>: 14: No more user authentication methods available. [preauth]",
+      "message": "Dec 10 09:12:03 LabSZ sshd[24469]: error: Received disconnect from 103.99.0.122: 14: No more user authentication methods available. [preauth]"
+    }
+  ]
+}

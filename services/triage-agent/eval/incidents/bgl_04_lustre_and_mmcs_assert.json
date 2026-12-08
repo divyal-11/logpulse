@@ -1,0 +1,164 @@
+{
+  "incident_id": "bgl_04_lustre_and_mmcs_assert",
+  "category": "bgl_hardware",
+  "source": "data/loghub/BGL_2k.log",
+  "source_lines": "1401-1408, 1415-1420",
+  "description": "14 real BGL lines (1401-1408, 1415-1420) showing ciod socket severed, Lustre mount FAILED, PGOOD not asserted, and idoproxydb ASSERT errors.",
+  "incident": {
+    "id": "a030fb91-ca0e-5071-9e64-7d34b0d0328d",
+    "title": "Blue Gene storage mount failure and MMCS assert window",
+    "severity": "high",
+    "detected_at": "2005-09-20T19:06:59+00:00",
+    "anomaly_score": 0.84,
+    "service_name": "ras-app",
+    "cited_log_ids": [
+      "ee6734aa-2447-5c90-9da3-55d4fb5f6768",
+      "4a6da030-7d26-5bd8-9b21-310e89f292ee",
+      "8863f316-af09-59e7-93be-d0cf0b75250a",
+      "ebc06fbc-5329-5e85-91bc-568ea855622c",
+      "2ae94c32-27a2-570b-9b57-fc9c27ec42dc"
+    ]
+  },
+  "logs": [
+    {
+      "id": "ee6734aa-2447-5c90-9da3-55d4fb5f6768",
+      "timestamp": "2005-09-12T15:31:43+00:00",
+      "service_name": "ras-app",
+      "hostname": "R41-M1-N4-I:J18-U11",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "ciod: Error reading message prefix after LOAD_MESSAGE on CioStream socket to <NUM>.<NUM>.<NUM>.<NUM>:<NUM>: Link has been severed",
+      "message": "APPSEV 1126539103 2005.09.12 R41-M1-N4-I:J18-U11 2005-09-12-08.31.43.214677 R41-M1-N4-I:J18-U11 RAS APP FATAL ciod: Error reading message prefix after LOAD_MESSAGE on CioStream socket to 172.16.96.116:41304: Link has been severed"
+    },
+    {
+      "id": "4a6da030-7d26-5bd8-9b21-310e89f292ee",
+      "timestamp": "2005-09-12T15:31:46+00:00",
+      "service_name": "ras-app",
+      "hostname": "R53-M1-N0-I:J18-U01",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "ciod: Error reading message prefix after LOAD_MESSAGE on CioStream socket to <NUM>.<NUM>.<NUM>.<NUM>:<NUM>: Link has been severed",
+      "message": "APPSEV 1126539106 2005.09.12 R53-M1-N0-I:J18-U01 2005-09-12-08.31.46.757073 R53-M1-N0-I:J18-U01 RAS APP FATAL ciod: Error reading message prefix after LOAD_MESSAGE on CioStream socket to 172.16.96.116:41217: Link has been severed"
+    },
+    {
+      "id": "8863f316-af09-59e7-93be-d0cf0b75250a",
+      "timestamp": "2005-09-13T05:00:45+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R63-M1-NC-C:J06-U01",
+      "level": "INFO",
+      "format": "bgl",
+      "event_template": "total of <NUM> ddr error(s) detected and corrected",
+      "message": "- 1126587645 2005.09.12 R63-M1-NC-C:J06-U01 2005-09-12-22.00.45.953966 R63-M1-NC-C:J06-U01 RAS KERNEL INFO total of 1 ddr error(s) detected and corrected"
+    },
+    {
+      "id": "ebc06fbc-5329-5e85-91bc-568ea855622c",
+      "timestamp": "2005-09-13T16:02:05+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R30-M0-N4-I:J18-U01",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "Lustre mount FAILED : bglio388 : point /p/gb1",
+      "message": "KERNMNTF 1126627325 2005.09.13 R30-M0-N4-I:J18-U01 2005-09-13-09.02.05.602211 R30-M0-N4-I:J18-U01 RAS KERNEL FATAL Lustre mount FAILED : bglio388 : point /p/gb1"
+    },
+    {
+      "id": "2ae94c32-27a2-570b-9b57-fc9c27ec42dc",
+      "timestamp": "2005-09-15T15:28:31+00:00",
+      "service_name": "ras-app",
+      "hostname": "R72-M1-N0-I:J18-U01",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "ciod: Error reading message prefix after LOAD_MESSAGE on CioStream socket to <NUM>.<NUM>.<NUM>.<NUM>:<NUM>: Link has been severed",
+      "message": "APPSEV 1126798111 2005.09.15 R72-M1-N0-I:J18-U01 2005-09-15-08.28.31.789429 R72-M1-N0-I:J18-U01 RAS APP FATAL ciod: Error reading message prefix after LOAD_MESSAGE on CioStream socket to 172.16.96.116:37916: Link has been severed"
+    },
+    {
+      "id": "b382bbe6-54f2-5ad8-93fe-4d565960fa01",
+      "timestamp": "2005-09-16T18:07:58+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R37-M0-NF-C:J07-U01",
+      "level": "INFO",
+      "format": "bgl",
+      "event_template": "CE sym <NUM>, at <HEX>, mask <HEX>",
+      "message": "- 1126894078 2005.09.16 R37-M0-NF-C:J07-U01 2005-09-16-11.07.58.039535 R37-M0-NF-C:J07-U01 RAS KERNEL INFO CE sym 25, at 0x1a544020, mask 0x40"
+    },
+    {
+      "id": "d6e8e24e-fa9b-5791-8df2-e6af42389297",
+      "timestamp": "2005-09-17T14:57:06+00:00",
+      "service_name": "null-discovery",
+      "hostname": "UNKNOWN_LOCATION",
+      "level": "INFO",
+      "format": "bgl",
+      "event_template": "Ido chip status changed: FF:F2:9F:<NUM>:7B:E0:<NUM>:0D:<NUM>:EA:<NUM>:1F ip=<NUM>.<NUM>.<NUM>.<NUM> v=<NUM> t=<NUM> status=M Sat Sep <NUM> <NUM>:<NUM>:<NUM> PDT <NUM>",
+      "message": "- 1126969026 2005.09.17 UNKNOWN_LOCATION 2005-09-17-07.57.06.422022 UNKNOWN_LOCATION NULL DISCOVERY INFO Ido chip status changed: FF:F2:9F:15:7B:E0:00:0D:60:EA:84:1F ip=10.7.0.130 v=13 t=1 status=M Sat Sep 17 07:49:04 PDT 2005"
+    },
+    {
+      "id": "c777fdaf-d940-500a-85ec-d6dce9773715",
+      "timestamp": "2005-09-17T17:48:35+00:00",
+      "service_name": "null-discovery",
+      "hostname": "R76-M1-N8",
+      "level": "ERROR",
+      "format": "bgl",
+      "event_template": "Node card status: no ALERTs are active. Clock Mode is Low. Clock Select is Midplane. Phy JTAG Reset is asserted. ASIC JTAG Reset is asserted. Temperature Mask is not active. No temperature error. Temperature Limit Error Latch is clear. PGOOD IS NOT ASSERTED. PGOOD ERROR LATCH IS ACTIVE. MPGOOD IS NOT OK. MPGOOD ERROR LATCH IS ACTIVE. The <NUM>.<NUM> volt rail is OK. The <NUM>.<NUM> volt rail is OK.",
+      "message": "- 1126979315 2005.09.17 R76-M1-N8 2005-09-17-10.48.35.944995 R76-M1-N8 NULL DISCOVERY ERROR Node card status: no ALERTs are active. Clock Mode is Low. Clock Select is Midplane. Phy JTAG Reset is asserted. ASIC JTAG Reset is asserted. Temperature Mask is not active. No temperature error. Temperature Limit Error Latch is clear. PGOOD IS NOT ASSERTED. PGOOD ERROR LATCH IS ACTIVE. MPGOOD IS NOT OK. MPGOOD ERROR LATCH IS ACTIVE. The 2.5 volt rail is OK. The 1.5 volt rail is OK."
+    },
+    {
+      "id": "40611c13-5d2e-5233-9d45-868eef5d2fde",
+      "timestamp": "2005-09-20T19:06:03+00:00",
+      "service_name": "ras-mmcs",
+      "hostname": "NULL",
+      "level": "ERROR",
+      "format": "bgl",
+      "event_template": "idoproxydb hit ASSERT condition: ASSERT expression=<NUM> Source file=idotransportmgr.cpp Source line=<NUM> Function=int IdoTransportMgr::SendPacket(IdoUdpMgr*, BglCtlPavTrace*)",
+      "message": "- 1127243163 2005.09.20 NULL 2005-09-20-12.06.03.683009 NULL RAS MMCS ERROR idoproxydb hit ASSERT condition: ASSERT expression=0 Source file=idotransportmgr.cpp Source line=1043 Function=int IdoTransportMgr::SendPacket(IdoUdpMgr*, BglCtlPavTrace*)"
+    },
+    {
+      "id": "eeb469ed-a8de-5c1d-b157-4180cb3d8d59",
+      "timestamp": "2005-09-20T19:06:53+00:00",
+      "service_name": "ras-mmcs",
+      "hostname": "NULL",
+      "level": "ERROR",
+      "format": "bgl",
+      "event_template": "idoproxydb hit ASSERT condition: ASSERT expression=<NUM> Source file=idotransportmgr.cpp Source line=<NUM> Function=int IdoTransportMgr::SendPacket(IdoUdpMgr*, BglCtlPavTrace*)",
+      "message": "- 1127243213 2005.09.20 NULL 2005-09-20-12.06.53.608772 NULL RAS MMCS ERROR idoproxydb hit ASSERT condition: ASSERT expression=0 Source file=idotransportmgr.cpp Source line=1043 Function=int IdoTransportMgr::SendPacket(IdoUdpMgr*, BglCtlPavTrace*)"
+    },
+    {
+      "id": "862f74e5-93ba-5605-af96-450655fe7cd3",
+      "timestamp": "2005-09-20T19:06:54+00:00",
+      "service_name": "ras-mmcs",
+      "hostname": "NULL",
+      "level": "ERROR",
+      "format": "bgl",
+      "event_template": "idoproxydb hit ASSERT condition: ASSERT expression=<NUM> Source file=idotransportmgr.cpp Source line=<NUM> Function=int IdoTransportMgr::SendPacket(IdoUdpMgr*, BglCtlPavTrace*)",
+      "message": "- 1127243214 2005.09.20 NULL 2005-09-20-12.06.54.769367 NULL RAS MMCS ERROR idoproxydb hit ASSERT condition: ASSERT expression=0 Source file=idotransportmgr.cpp Source line=1043 Function=int IdoTransportMgr::SendPacket(IdoUdpMgr*, BglCtlPavTrace*)"
+    },
+    {
+      "id": "5067e6ae-ca7e-57ca-983b-4fc76033de2d",
+      "timestamp": "2005-09-20T19:06:56+00:00",
+      "service_name": "ras-mmcs",
+      "hostname": "NULL",
+      "level": "ERROR",
+      "format": "bgl",
+      "event_template": "idoproxydb hit ASSERT condition: ASSERT expression=<NUM> Source file=idotransportmgr.cpp Source line=<NUM> Function=int IdoTransportMgr::SendPacket(IdoUdpMgr*, BglCtlPavTrace*)",
+      "message": "- 1127243216 2005.09.20 NULL 2005-09-20-12.06.56.253999 NULL RAS MMCS ERROR idoproxydb hit ASSERT condition: ASSERT expression=0 Source file=idotransportmgr.cpp Source line=1043 Function=int IdoTransportMgr::SendPacket(IdoUdpMgr*, BglCtlPavTrace*)"
+    },
+    {
+      "id": "e087ab19-432f-5cbf-9f1e-3da5753983f0",
+      "timestamp": "2005-09-20T19:06:59+00:00",
+      "service_name": "ras-mmcs",
+      "hostname": "NULL",
+      "level": "ERROR",
+      "format": "bgl",
+      "event_template": "idoproxydb hit ASSERT condition: ASSERT expression=<NUM> Source file=idotransportmgr.cpp Source line=<NUM> Function=int IdoTransportMgr::SendPacket(IdoUdpMgr*, BglCtlPavTrace*)",
+      "message": "- 1127243219 2005.09.20 NULL 2005-09-20-12.06.59.554854 NULL RAS MMCS ERROR idoproxydb hit ASSERT condition: ASSERT expression=0 Source file=idotransportmgr.cpp Source line=1043 Function=int IdoTransportMgr::SendPacket(IdoUdpMgr*, BglCtlPavTrace*)"
+    },
+    {
+      "id": "88f79481-6e00-5432-b1ee-0f60d8bd892c",
+      "timestamp": "2005-09-20T19:06:59+00:00",
+      "service_name": "ras-mmcs",
+      "hostname": "NULL",
+      "level": "ERROR",
+      "format": "bgl",
+      "event_template": "idoproxydb hit ASSERT condition: ASSERT expression=<NUM> Source file=idotransportmgr.cpp Source line=<NUM> Function=int IdoTransportMgr::SendPacket(IdoUdpMgr*, BglCtlPavTrace*)",
+      "message": "- 1127243219 2005.09.20 NULL 2005-09-20-12.06.59.601269 NULL RAS MMCS ERROR idoproxydb hit ASSERT condition: ASSERT expression=0 Source file=idotransportmgr.cpp Source line=1043 Function=int IdoTransportMgr::SendPacket(IdoUdpMgr*, BglCtlPavTrace*)"
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "incident_id": "bgl_02_kernel_tlb_interrupts",
+  "category": "bgl_hardware",
+  "source": "data/loghub/BGL_2k.log",
+  "source_lines": "104-115",
+  "description": "12 real BGL lines (104-115) recording RAS KERNEL FATAL data TLB error interrupts across compute node.",
+  "incident": {
+    "id": "08aef3e6-9b67-568e-9b8e-8e047417cd15",
+    "title": "Blue Gene kernel fatal TLB interrupt burst",
+    "severity": "high",
+    "detected_at": "2005-06-12T01:28:02+00:00",
+    "anomaly_score": 0.82,
+    "service_name": "ras-kernel",
+    "cited_log_ids": [
+      "99aa4f65-7662-5674-b8c1-4546acae440d",
+      "27765641-76fc-52d8-b12f-993dacc0dce5",
+      "26a31db6-e2c2-5308-a1c1-29ced8f797bb",
+      "e8eea592-f6cc-524e-a261-d7dd13bb3423",
+      "13bce2e7-b3e9-5401-ac76-c4349034a463"
+    ]
+  },
+  "logs": [
+    {
+      "id": "99aa4f65-7662-5674-b8c1-4546acae440d",
+      "timestamp": "2005-06-12T00:32:07+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R30-M0-N9-C:J16-U01",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "data TLB error interrupt",
+      "message": "KERNDTLB 1118536327 2005.06.11 R30-M0-N9-C:J16-U01 2005-06-11-17.32.07.581048 R30-M0-N9-C:J16-U01 RAS KERNEL FATAL data TLB error interrupt"
+    },
+    {
+      "id": "27765641-76fc-52d8-b12f-993dacc0dce5",
+      "timestamp": "2005-06-12T00:42:39+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R30-M0-N9-C:J16-U01",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "data TLB error interrupt",
+      "message": "KERNDTLB 1118536959 2005.06.11 R30-M0-N9-C:J16-U01 2005-06-11-17.42.39.794840 R30-M0-N9-C:J16-U01 RAS KERNEL FATAL data TLB error interrupt"
+    },
+    {
+      "id": "26a31db6-e2c2-5308-a1c1-29ced8f797bb",
+      "timestamp": "2005-06-12T00:46:52+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R30-M0-N9-C:J16-U01",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "data TLB error interrupt",
+      "message": "KERNDTLB 1118537212 2005.06.11 R30-M0-N9-C:J16-U01 2005-06-11-17.46.52.020435 R30-M0-N9-C:J16-U01 RAS KERNEL FATAL data TLB error interrupt"
+    },
+    {
+      "id": "e8eea592-f6cc-524e-a261-d7dd13bb3423",
+      "timestamp": "2005-06-12T00:47:41+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R30-M0-N9-C:J16-U01",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "data TLB error interrupt",
+      "message": "KERNDTLB 1118537261 2005.06.11 R30-M0-N9-C:J16-U01 2005-06-11-17.47.41.103595 R30-M0-N9-C:J16-U01 RAS KERNEL FATAL data TLB error interrupt"
+    },
+    {
+      "id": "13bce2e7-b3e9-5401-ac76-c4349034a463",
+      "timestamp": "2005-06-12T00:53:42+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R30-M0-N9-C:J16-U01",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "data TLB error interrupt",
+      "message": "KERNDTLB 1118537622 2005.06.11 R30-M0-N9-C:J16-U01 2005-06-11-17.53.42.323869 R30-M0-N9-C:J16-U01 RAS KERNEL FATAL data TLB error interrupt"
+    },
+    {
+      "id": "722322d2-3c5f-5544-9cd0-4036d5b63afe",
+      "timestamp": "2005-06-12T00:54:54+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R30-M0-N9-C:J16-U01",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "data TLB error interrupt",
+      "message": "KERNDTLB 1118537694 2005.06.11 R30-M0-N9-C:J16-U01 2005-06-11-17.54.54.024829 R30-M0-N9-C:J16-U01 RAS KERNEL FATAL data TLB error interrupt"
+    },
+    {
+      "id": "83937442-f5db-5015-ad83-e71987ec68de",
+      "timestamp": "2005-06-12T01:02:09+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R30-M0-N9-C:J16-U01",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "data TLB error interrupt",
+      "message": "KERNDTLB 1118538129 2005.06.11 R30-M0-N9-C:J16-U01 2005-06-11-18.02.09.666558 R30-M0-N9-C:J16-U01 RAS KERNEL FATAL data TLB error interrupt"
+    },
+    {
+      "id": "17f738f9-15c9-5537-b128-082a28c9ed36",
+      "timestamp": "2005-06-12T01:03:02+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R30-M0-N9-C:J16-U01",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "data TLB error interrupt",
+      "message": "KERNDTLB 1118538182 2005.06.11 R30-M0-N9-C:J16-U01 2005-06-11-18.03.02.884252 R30-M0-N9-C:J16-U01 RAS KERNEL FATAL data TLB error interrupt"
+    },
+    {
+      "id": "3f7635d6-6b8f-55ef-9849-237202303de4",
+      "timestamp": "2005-06-12T01:13:56+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R30-M0-N9-C:J16-U01",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "data TLB error interrupt",
+      "message": "KERNDTLB 1118538836 2005.06.11 R30-M0-N9-C:J16-U01 2005-06-11-18.13.56.287869 R30-M0-N9-C:J16-U01 RAS KERNEL FATAL data TLB error interrupt"
+    },
+    {
+      "id": "8c093ddc-9d91-5dfb-913b-9c4448b727b1",
+      "timestamp": "2005-06-12T01:19:01+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R30-M0-N9-C:J16-U01",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "data TLB error interrupt",
+      "message": "KERNDTLB 1118539141 2005.06.11 R30-M0-N9-C:J16-U01 2005-06-11-18.19.01.277745 R30-M0-N9-C:J16-U01 RAS KERNEL FATAL data TLB error interrupt"
+    },
+    {
+      "id": "b26df524-95c7-5127-8e5f-568044af9a4a",
+      "timestamp": "2005-06-12T01:22:22+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R30-M0-N9-C:J16-U01",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "data TLB error interrupt",
+      "message": "KERNDTLB 1118539342 2005.06.11 R30-M0-N9-C:J16-U01 2005-06-11-18.22.22.630540 R30-M0-N9-C:J16-U01 RAS KERNEL FATAL data TLB error interrupt"
+    },
+    {
+      "id": "0a876110-0d76-517c-8753-5ccd342d29c3",
+      "timestamp": "2005-06-12T01:28:02+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R30-M0-N9-C:J16-U01",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "data TLB error interrupt",
+      "message": "KERNDTLB 1118539682 2005.06.11 R30-M0-N9-C:J16-U01 2005-06-11-18.28.02.964604 R30-M0-N9-C:J16-U01 RAS KERNEL FATAL data TLB error interrupt"
+    }
+  ]
+}

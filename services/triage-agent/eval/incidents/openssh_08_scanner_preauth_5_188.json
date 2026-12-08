@@ -1,0 +1,414 @@
+{
+  "incident_id": "openssh_08_scanner_preauth_5_188",
+  "category": "openssh",
+  "source": "data/loghub/OpenSSH_2k.log",
+  "source_lines": "185-223",
+  "description": "39 real OpenSSH lines (lines 185-223) from 5.188.10.180 trying invalid users (0101, 0, 1234, admin) until max retries exceeded.",
+  "incident": {
+    "id": "fb2cbde0-85eb-5ffd-ad76-1bb8deb1d2b5",
+    "title": "Anomalous SSH preauth sequence on LabSZ (window 08)",
+    "severity": "high",
+    "detected_at": "2026-12-10T08:25:22+00:00",
+    "anomaly_score": 0.86,
+    "service_name": "sshd",
+    "cited_log_ids": [
+      "a87eba5a-951c-57ef-8192-8ec10b213659",
+      "a67c58bc-acbd-5d72-b114-d1802a402eb0",
+      "91f207f8-227f-537a-960d-0b87a98a8060",
+      "bfbead77-804f-5d98-ae26-402eaeb69164",
+      "80f6a7c9-a57d-55d4-a5cf-a90add014c0d"
+    ]
+  },
+  "logs": [
+    {
+      "id": "a87eba5a-951c-57ef-8192-8ec10b213659",
+      "timestamp": "2026-12-10T08:24:32+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Invalid user  0101 from <IP>",
+      "message": "Dec 10 08:24:32 LabSZ sshd[24361]: Invalid user  0101 from 5.188.10.180"
+    },
+    {
+      "id": "a67c58bc-acbd-5d72-b114-d1802a402eb0",
+      "timestamp": "2026-12-10T08:24:32+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "input_userauth_request: invalid user  0101 [preauth]",
+      "message": "Dec 10 08:24:32 LabSZ sshd[24361]: input_userauth_request: invalid user  0101 [preauth]"
+    },
+    {
+      "id": "91f207f8-227f-537a-960d-0b87a98a8060",
+      "timestamp": "2026-12-10T08:24:32+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): check pass; user unknown",
+      "message": "Dec 10 08:24:32 LabSZ sshd[24361]: pam_unix(sshd:auth): check pass; user unknown"
+    },
+    {
+      "id": "bfbead77-804f-5d98-ae26-402eaeb69164",
+      "timestamp": "2026-12-10T08:24:32+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP> ",
+      "message": "Dec 10 08:24:32 LabSZ sshd[24361]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=5.188.10.180 "
+    },
+    {
+      "id": "80f6a7c9-a57d-55d4-a5cf-a90add014c0d",
+      "timestamp": "2026-12-10T08:24:35+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for invalid user  0101 from <IP> port <PORT> ssh2",
+      "message": "Dec 10 08:24:35 LabSZ sshd[24361]: Failed password for invalid user  0101 from 5.188.10.180 port 36279 ssh2"
+    },
+    {
+      "id": "267a9f6f-a4c2-54a4-86d5-e7ffc1b55dcc",
+      "timestamp": "2026-12-10T08:24:36+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Connection closed by <IP> [preauth]",
+      "message": "Dec 10 08:24:36 LabSZ sshd[24361]: Connection closed by 5.188.10.180 [preauth]"
+    },
+    {
+      "id": "eb408048-9914-55b2-924d-0c4743707b7c",
+      "timestamp": "2026-12-10T08:24:40+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Invalid user 0 from <IP>",
+      "message": "Dec 10 08:24:40 LabSZ sshd[24363]: Invalid user 0 from 5.188.10.180"
+    },
+    {
+      "id": "a26ce663-b085-59be-8702-60df57596aff",
+      "timestamp": "2026-12-10T08:24:40+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "input_userauth_request: invalid user 0 [preauth]",
+      "message": "Dec 10 08:24:40 LabSZ sshd[24363]: input_userauth_request: invalid user 0 [preauth]"
+    },
+    {
+      "id": "dbc5f9bc-0d64-5541-8be4-94267f12ae59",
+      "timestamp": "2026-12-10T08:24:40+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed none for invalid user 0 from <IP> port <PORT> ssh2",
+      "message": "Dec 10 08:24:40 LabSZ sshd[24363]: Failed none for invalid user 0 from 5.188.10.180 port 49811 ssh2"
+    },
+    {
+      "id": "377bdc4d-c36e-542d-b5d9-dee80ab8d857",
+      "timestamp": "2026-12-10T08:24:43+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): check pass; user unknown",
+      "message": "Dec 10 08:24:43 LabSZ sshd[24363]: pam_unix(sshd:auth): check pass; user unknown"
+    },
+    {
+      "id": "fbd2781b-bacd-571c-be50-486b5e243e7d",
+      "timestamp": "2026-12-10T08:24:43+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP> ",
+      "message": "Dec 10 08:24:43 LabSZ sshd[24363]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=5.188.10.180 "
+    },
+    {
+      "id": "0cfa505e-c9a8-5eb2-a0b7-9456e604b3a8",
+      "timestamp": "2026-12-10T08:24:45+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for invalid user 0 from <IP> port <PORT> ssh2",
+      "message": "Dec 10 08:24:45 LabSZ sshd[24363]: Failed password for invalid user 0 from 5.188.10.180 port 49811 ssh2"
+    },
+    {
+      "id": "71b07699-5262-5b61-91ff-90a49e357b92",
+      "timestamp": "2026-12-10T08:24:46+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Connection closed by <IP> [preauth]",
+      "message": "Dec 10 08:24:46 LabSZ sshd[24363]: Connection closed by 5.188.10.180 [preauth]"
+    },
+    {
+      "id": "59f77dfb-a981-5bb3-a1de-8cdaccca3dae",
+      "timestamp": "2026-12-10T08:24:50+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Invalid user 1234 from <IP>",
+      "message": "Dec 10 08:24:50 LabSZ sshd[24365]: Invalid user 1234 from 5.188.10.180"
+    },
+    {
+      "id": "1dfd51b5-1e68-5bea-bb01-66ebdaec4fe5",
+      "timestamp": "2026-12-10T08:24:50+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "input_userauth_request: invalid user 1234 [preauth]",
+      "message": "Dec 10 08:24:50 LabSZ sshd[24365]: input_userauth_request: invalid user 1234 [preauth]"
+    },
+    {
+      "id": "8648948b-5f0d-57e1-aad3-84ba63e13131",
+      "timestamp": "2026-12-10T08:24:50+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): check pass; user unknown",
+      "message": "Dec 10 08:24:50 LabSZ sshd[24365]: pam_unix(sshd:auth): check pass; user unknown"
+    },
+    {
+      "id": "5202deb1-469d-53c1-adb2-3171b030614f",
+      "timestamp": "2026-12-10T08:24:50+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP> ",
+      "message": "Dec 10 08:24:50 LabSZ sshd[24365]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=5.188.10.180 "
+    },
+    {
+      "id": "8f846f92-845b-5939-b54b-71a0a6456245",
+      "timestamp": "2026-12-10T08:24:52+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for invalid user 1234 from <IP> port <PORT> ssh2",
+      "message": "Dec 10 08:24:52 LabSZ sshd[24365]: Failed password for invalid user 1234 from 5.188.10.180 port 45541 ssh2"
+    },
+    {
+      "id": "43088ef7-8a8e-51ce-b6bc-1e003edfcd0f",
+      "timestamp": "2026-12-10T08:24:54+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Connection closed by <IP> [preauth]",
+      "message": "Dec 10 08:24:54 LabSZ sshd[24365]: Connection closed by 5.188.10.180 [preauth]"
+    },
+    {
+      "id": "2c720f00-606b-52ec-85ea-d9b230b45804",
+      "timestamp": "2026-12-10T08:24:58+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Invalid user admin from <IP>",
+      "message": "Dec 10 08:24:58 LabSZ sshd[24367]: Invalid user admin from 5.188.10.180"
+    },
+    {
+      "id": "cbd7d2c9-5bb4-58b5-b037-2ff4c2e54412",
+      "timestamp": "2026-12-10T08:24:58+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "input_userauth_request: invalid user admin [preauth]",
+      "message": "Dec 10 08:24:58 LabSZ sshd[24367]: input_userauth_request: invalid user admin [preauth]"
+    },
+    {
+      "id": "67654157-0bd9-5080-8af6-12e42e5e1b94",
+      "timestamp": "2026-12-10T08:24:58+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed none for invalid user admin from <IP> port <PORT> ssh2",
+      "message": "Dec 10 08:24:58 LabSZ sshd[24367]: Failed none for invalid user admin from 5.188.10.180 port 52631 ssh2"
+    },
+    {
+      "id": "d072ac7d-22be-5ed4-a2f1-06e365a2e1e2",
+      "timestamp": "2026-12-10T08:24:59+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Connection closed by <IP> [preauth]",
+      "message": "Dec 10 08:24:59 LabSZ sshd[24367]: Connection closed by 5.188.10.180 [preauth]"
+    },
+    {
+      "id": "fb84acf8-f49b-53b7-bec3-20a9583a318a",
+      "timestamp": "2026-12-10T08:25:06+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Invalid user admin from <IP>",
+      "message": "Dec 10 08:25:06 LabSZ sshd[24369]: Invalid user admin from 5.188.10.180"
+    },
+    {
+      "id": "d7854774-c924-5fa7-abc5-f7159abc88da",
+      "timestamp": "2026-12-10T08:25:06+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "input_userauth_request: invalid user admin [preauth]",
+      "message": "Dec 10 08:25:06 LabSZ sshd[24369]: input_userauth_request: invalid user admin [preauth]"
+    },
+    {
+      "id": "fc1aa7b3-ed3b-5fb4-a1be-052d7e0b0776",
+      "timestamp": "2026-12-10T08:25:06+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): check pass; user unknown",
+      "message": "Dec 10 08:25:06 LabSZ sshd[24369]: pam_unix(sshd:auth): check pass; user unknown"
+    },
+    {
+      "id": "0f4be465-4942-5304-a30b-2b24ca68299d",
+      "timestamp": "2026-12-10T08:25:06+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP> ",
+      "message": "Dec 10 08:25:06 LabSZ sshd[24369]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=5.188.10.180 "
+    },
+    {
+      "id": "a32d0555-5e94-54a4-beea-48f342da03ac",
+      "timestamp": "2026-12-10T08:25:08+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for invalid user admin from <IP> port <PORT> ssh2",
+      "message": "Dec 10 08:25:08 LabSZ sshd[24369]: Failed password for invalid user admin from 5.188.10.180 port 60682 ssh2"
+    },
+    {
+      "id": "f2459a58-160d-5f42-8a76-1b9e6b072048",
+      "timestamp": "2026-12-10T08:25:10+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): check pass; user unknown",
+      "message": "Dec 10 08:25:10 LabSZ sshd[24369]: pam_unix(sshd:auth): check pass; user unknown"
+    },
+    {
+      "id": "e7c9d74b-0bf7-5ada-bb76-0b217d9a519f",
+      "timestamp": "2026-12-10T08:25:11+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for invalid user admin from <IP> port <PORT> ssh2",
+      "message": "Dec 10 08:25:11 LabSZ sshd[24369]: Failed password for invalid user admin from 5.188.10.180 port 60682 ssh2"
+    },
+    {
+      "id": "21f3dee3-27da-525c-9bf2-8cde52854197",
+      "timestamp": "2026-12-10T08:25:13+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): check pass; user unknown",
+      "message": "Dec 10 08:25:13 LabSZ sshd[24369]: pam_unix(sshd:auth): check pass; user unknown"
+    },
+    {
+      "id": "a6c52aea-3a1f-5db2-bb74-90962ff98420",
+      "timestamp": "2026-12-10T08:25:15+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for invalid user admin from <IP> port <PORT> ssh2",
+      "message": "Dec 10 08:25:15 LabSZ sshd[24369]: Failed password for invalid user admin from 5.188.10.180 port 60682 ssh2"
+    },
+    {
+      "id": "9a21b950-fa42-5505-ae6d-c1d01ea52576",
+      "timestamp": "2026-12-10T08:25:16+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): check pass; user unknown",
+      "message": "Dec 10 08:25:16 LabSZ sshd[24369]: pam_unix(sshd:auth): check pass; user unknown"
+    },
+    {
+      "id": "c36ab7d1-adcc-59b0-86a6-8cd21192305e",
+      "timestamp": "2026-12-10T08:25:18+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for invalid user admin from <IP> port <PORT> ssh2",
+      "message": "Dec 10 08:25:18 LabSZ sshd[24369]: Failed password for invalid user admin from 5.188.10.180 port 60682 ssh2"
+    },
+    {
+      "id": "a5dbec30-74db-516b-a1ed-b8baac6a806b",
+      "timestamp": "2026-12-10T08:25:19+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): check pass; user unknown",
+      "message": "Dec 10 08:25:19 LabSZ sshd[24369]: pam_unix(sshd:auth): check pass; user unknown"
+    },
+    {
+      "id": "555673fb-30df-58c9-95a3-718b5bd0ff43",
+      "timestamp": "2026-12-10T08:25:21+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for invalid user admin from <IP> port <PORT> ssh2",
+      "message": "Dec 10 08:25:21 LabSZ sshd[24369]: Failed password for invalid user admin from 5.188.10.180 port 60682 ssh2"
+    },
+    {
+      "id": "34850071-cc3b-59f3-9e2f-521d2671c466",
+      "timestamp": "2026-12-10T08:25:22+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Connection closed by <IP> [preauth]",
+      "message": "Dec 10 08:25:22 LabSZ sshd[24369]: Connection closed by 5.188.10.180 [preauth]"
+    },
+    {
+      "id": "d958c6de-0827-5f8b-82e2-1d70dda6df0b",
+      "timestamp": "2026-12-10T08:25:22+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "PAM 4 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP> ",
+      "message": "Dec 10 08:25:22 LabSZ sshd[24369]: PAM 4 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=5.188.10.180 "
+    },
+    {
+      "id": "01496d60-bd6e-5fe6-83cd-9fec39e54f27",
+      "timestamp": "2026-12-10T08:25:22+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "PAM service(sshd) ignoring max retries; 5 > 3",
+      "message": "Dec 10 08:25:22 LabSZ sshd[24369]: PAM service(sshd) ignoring max retries; 5 > 3"
+    }
+  ]
+}

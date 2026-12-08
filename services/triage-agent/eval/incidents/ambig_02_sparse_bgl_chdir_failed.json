@@ -1,0 +1,30 @@
+{
+  "incident_id": "ambig_02_sparse_bgl_chdir_failed",
+  "category": "sparse_ambiguous",
+  "source": "data/loghub/BGL_2k.log",
+  "source_lines": "85",
+  "description": "1 real BGL line (85): ciod LOGIN chdir(...) failed: No such file or directory, with no surrounding security or crash context.",
+  "incident": {
+    "id": "090a22c1-1e92-53e2-93e8-40240c48f0ea",
+    "title": "Single failed ciod chdir event on Blue Gene",
+    "severity": "low",
+    "detected_at": "2005-06-08T01:15:58+00:00",
+    "anomaly_score": 0.49,
+    "service_name": "ras-app",
+    "cited_log_ids": [
+      "8367027e-e586-5b83-b9e0-ab32be64e3b6"
+    ]
+  },
+  "logs": [
+    {
+      "id": "8367027e-e586-5b83-b9e0-ab32be64e3b6",
+      "timestamp": "2005-06-08T01:15:58+00:00",
+      "service_name": "ras-app",
+      "hostname": "R11-M0-NC-I:J18-U01",
+      "level": "FATAL",
+      "format": "bgl",
+      "event_template": "ciod: LOGIN chdir(/p/gb2/glosli/8M_5000K/t800) failed: No such file or directory",
+      "message": "- 1118193358 2005.06.07 R11-M0-NC-I:J18-U01 2005-06-07-18.15.58.583443 R11-M0-NC-I:J18-U01 RAS APP FATAL ciod: LOGIN chdir(/p/gb2/glosli/8M_5000K/t800) failed: No such file or directory"
+    }
+  ]
+}

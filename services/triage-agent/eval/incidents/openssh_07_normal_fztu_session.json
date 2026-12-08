@@ -1,0 +1,63 @@
+{
+  "incident_id": "openssh_07_normal_fztu_session",
+  "category": "openssh",
+  "source": "data/loghub/OpenSSH_2k.log",
+  "source_lines": "956-957, 964-965",
+  "description": "4 real OpenSSH lines (lines 956-957, 964-965) showing normal Accepted password login, session open, user disconnect, and session close for fztu.",
+  "incident": {
+    "id": "d718555e-a15d-59f8-bbf6-8c504f9da94f",
+    "title": "SSH session lifecycle window on LabSZ (window 07)",
+    "severity": "low",
+    "detected_at": "2026-12-10T09:45:06+00:00",
+    "anomaly_score": 0.38,
+    "service_name": "sshd",
+    "cited_log_ids": [
+      "804ca667-f735-5d11-be79-8589b7997620",
+      "1c88dd07-4cdd-5fa2-be67-abfdafe91e70",
+      "1b80f38b-5de3-518b-ac56-40909319b0bb",
+      "3dc0a3fc-9f79-585c-9b62-218c5133063d"
+    ]
+  },
+  "logs": [
+    {
+      "id": "804ca667-f735-5d11-be79-8589b7997620",
+      "timestamp": "2026-12-10T09:32:20+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Accepted password for fztu from <IP> port <PORT> ssh2",
+      "message": "Dec 10 09:32:20 LabSZ sshd[24680]: Accepted password for fztu from 119.137.62.142 port 49116 ssh2"
+    },
+    {
+      "id": "1c88dd07-4cdd-5fa2-be67-abfdafe91e70",
+      "timestamp": "2026-12-10T09:32:20+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:session): session opened for user fztu by (uid=0)",
+      "message": "Dec 10 09:32:20 LabSZ sshd[24680]: pam_unix(sshd:session): session opened for user fztu by (uid=0)"
+    },
+    {
+      "id": "1b80f38b-5de3-518b-ac56-40909319b0bb",
+      "timestamp": "2026-12-10T09:45:06+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Received disconnect from <IP>: 11: disconnected by user",
+      "message": "Dec 10 09:45:06 LabSZ sshd[24761]: Received disconnect from 119.137.62.142: 11: disconnected by user"
+    },
+    {
+      "id": "3dc0a3fc-9f79-585c-9b62-218c5133063d",
+      "timestamp": "2026-12-10T09:45:06+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:session): session closed for user fztu",
+      "message": "Dec 10 09:45:06 LabSZ sshd[24680]: pam_unix(sshd:session): session closed for user fztu"
+    }
+  ]
+}

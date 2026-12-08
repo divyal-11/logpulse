@@ -1,0 +1,374 @@
+{
+  "incident_id": "openssh_04_root_brute_183_ip",
+  "category": "openssh",
+  "source": "data/loghub/OpenSSH_2k.log",
+  "source_lines": "1621-1655",
+  "description": "35 real OpenSSH lines (lines 1621-1655) showing sustained root password failures from 183.62.140.253 with Bye Bye preauth disconnects.",
+  "incident": {
+    "id": "73085ecd-0d3f-5ee3-8574-de42f5526615",
+    "title": "Anomalous SSH log burst on LabSZ (window 04)",
+    "severity": "high",
+    "detected_at": "2026-12-10T11:01:22+00:00",
+    "anomaly_score": 0.9,
+    "service_name": "sshd",
+    "cited_log_ids": [
+      "7b9365bd-2fa0-5812-9c32-1cbf71f9d500",
+      "ab1690a7-3053-5736-ab47-a531a5bd8938",
+      "53b1a38b-718d-59b3-9960-0d499c965926",
+      "919eeddc-f1ec-5f20-8623-17acf73269ec",
+      "1e021f5a-d996-5d07-bca8-d166e49c455e"
+    ]
+  },
+  "logs": [
+    {
+      "id": "7b9365bd-2fa0-5812-9c32-1cbf71f9d500",
+      "timestamp": "2026-12-10T11:01:01+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for root from <IP> port <PORT> ssh2",
+      "message": "Dec 10 11:01:01 LabSZ sshd[25291]: Failed password for root from 183.62.140.253 port 51395 ssh2"
+    },
+    {
+      "id": "ab1690a7-3053-5736-ab47-a531a5bd8938",
+      "timestamp": "2026-12-10T11:01:01+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Received disconnect from <IP>: 11: Bye Bye [preauth]",
+      "message": "Dec 10 11:01:01 LabSZ sshd[25291]: Received disconnect from 183.62.140.253: 11: Bye Bye [preauth]"
+    },
+    {
+      "id": "53b1a38b-718d-59b3-9960-0d499c965926",
+      "timestamp": "2026-12-10T11:01:01+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP>  user=root",
+      "message": "Dec 10 11:01:01 LabSZ sshd[25294]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=183.62.140.253  user=root"
+    },
+    {
+      "id": "919eeddc-f1ec-5f20-8623-17acf73269ec",
+      "timestamp": "2026-12-10T11:01:02+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for root from <IP> port <PORT> ssh2",
+      "message": "Dec 10 11:01:02 LabSZ sshd[25294]: Failed password for root from 183.62.140.253 port 51830 ssh2"
+    },
+    {
+      "id": "1e021f5a-d996-5d07-bca8-d166e49c455e",
+      "timestamp": "2026-12-10T11:01:02+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Received disconnect from <IP>: 11: Bye Bye [preauth]",
+      "message": "Dec 10 11:01:02 LabSZ sshd[25294]: Received disconnect from 183.62.140.253: 11: Bye Bye [preauth]"
+    },
+    {
+      "id": "8a24d8c8-f76f-5e3e-a2be-461e3800e69d",
+      "timestamp": "2026-12-10T11:01:03+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP>  user=root",
+      "message": "Dec 10 11:01:03 LabSZ sshd[25296]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=183.62.140.253  user=root"
+    },
+    {
+      "id": "392228bc-7846-50e2-8e37-b847014a1c93",
+      "timestamp": "2026-12-10T11:01:04+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for root from <IP> port <PORT> ssh2",
+      "message": "Dec 10 11:01:04 LabSZ sshd[25296]: Failed password for root from 183.62.140.253 port 52182 ssh2"
+    },
+    {
+      "id": "b3720a65-d32b-5351-a197-363d79605c0c",
+      "timestamp": "2026-12-10T11:01:04+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Received disconnect from <IP>: 11: Bye Bye [preauth]",
+      "message": "Dec 10 11:01:04 LabSZ sshd[25296]: Received disconnect from 183.62.140.253: 11: Bye Bye [preauth]"
+    },
+    {
+      "id": "704cf518-f7c0-5896-b10a-2bb554db9166",
+      "timestamp": "2026-12-10T11:01:04+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP>  user=root",
+      "message": "Dec 10 11:01:04 LabSZ sshd[25298]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=183.62.140.253  user=root"
+    },
+    {
+      "id": "775120d0-c433-50dd-b734-41ce84628a25",
+      "timestamp": "2026-12-10T11:01:06+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for root from <IP> port <PORT> ssh2",
+      "message": "Dec 10 11:01:06 LabSZ sshd[25298]: Failed password for root from 183.62.140.253 port 52545 ssh2"
+    },
+    {
+      "id": "35c413a0-84c0-5b5f-9cb6-aea350e9704c",
+      "timestamp": "2026-12-10T11:01:06+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Received disconnect from <IP>: 11: Bye Bye [preauth]",
+      "message": "Dec 10 11:01:06 LabSZ sshd[25298]: Received disconnect from 183.62.140.253: 11: Bye Bye [preauth]"
+    },
+    {
+      "id": "9033af88-fb07-50c6-b7a9-a7ab4f38cd72",
+      "timestamp": "2026-12-10T11:01:06+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP>  user=root",
+      "message": "Dec 10 11:01:06 LabSZ sshd[25300]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=183.62.140.253  user=root"
+    },
+    {
+      "id": "57ba4dc6-b812-5ca6-8734-d1492c0518fb",
+      "timestamp": "2026-12-10T11:01:08+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for root from <IP> port <PORT> ssh2",
+      "message": "Dec 10 11:01:08 LabSZ sshd[25300]: Failed password for root from 183.62.140.253 port 52850 ssh2"
+    },
+    {
+      "id": "a95a055f-f5c7-55cb-9519-36e2904561d0",
+      "timestamp": "2026-12-10T11:01:08+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Received disconnect from <IP>: 11: Bye Bye [preauth]",
+      "message": "Dec 10 11:01:08 LabSZ sshd[25300]: Received disconnect from 183.62.140.253: 11: Bye Bye [preauth]"
+    },
+    {
+      "id": "a1521e2f-6781-5485-9a6b-dd6bb9995735",
+      "timestamp": "2026-12-10T11:01:08+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP>  user=root",
+      "message": "Dec 10 11:01:08 LabSZ sshd[25302]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=183.62.140.253  user=root"
+    },
+    {
+      "id": "db82c5e8-f88c-568c-8ecc-fa82bd88c015",
+      "timestamp": "2026-12-10T11:01:10+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for root from <IP> port <PORT> ssh2",
+      "message": "Dec 10 11:01:10 LabSZ sshd[25302]: Failed password for root from 183.62.140.253 port 53160 ssh2"
+    },
+    {
+      "id": "7d2f7868-bbef-5f64-90dc-72809e495ff1",
+      "timestamp": "2026-12-10T11:01:10+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Received disconnect from <IP>: 11: Bye Bye [preauth]",
+      "message": "Dec 10 11:01:10 LabSZ sshd[25302]: Received disconnect from 183.62.140.253: 11: Bye Bye [preauth]"
+    },
+    {
+      "id": "75d0758e-3041-598d-8394-6940a20b4fbe",
+      "timestamp": "2026-12-10T11:01:10+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP>  user=root",
+      "message": "Dec 10 11:01:10 LabSZ sshd[25304]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=183.62.140.253  user=root"
+    },
+    {
+      "id": "b57137e5-14d7-58c2-bcde-807324491a91",
+      "timestamp": "2026-12-10T11:01:13+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for root from <IP> port <PORT> ssh2",
+      "message": "Dec 10 11:01:13 LabSZ sshd[25304]: Failed password for root from 183.62.140.253 port 53630 ssh2"
+    },
+    {
+      "id": "465c9080-0f6d-5178-a3b3-de24c99d14bc",
+      "timestamp": "2026-12-10T11:01:13+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Received disconnect from <IP>: 11: Bye Bye [preauth]",
+      "message": "Dec 10 11:01:13 LabSZ sshd[25304]: Received disconnect from 183.62.140.253: 11: Bye Bye [preauth]"
+    },
+    {
+      "id": "36656741-c081-504f-ad73-8cc75ed8812e",
+      "timestamp": "2026-12-10T11:01:13+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP>  user=root",
+      "message": "Dec 10 11:01:13 LabSZ sshd[25306]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=183.62.140.253  user=root"
+    },
+    {
+      "id": "c7adcb14-c6ce-50e7-a38f-dfdeae2e36d7",
+      "timestamp": "2026-12-10T11:01:14+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for root from <IP> port <PORT> ssh2",
+      "message": "Dec 10 11:01:14 LabSZ sshd[25306]: Failed password for root from 183.62.140.253 port 54049 ssh2"
+    },
+    {
+      "id": "c3f1573a-687c-5749-a924-3264cf6875b5",
+      "timestamp": "2026-12-10T11:01:14+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Received disconnect from <IP>: 11: Bye Bye [preauth]",
+      "message": "Dec 10 11:01:14 LabSZ sshd[25306]: Received disconnect from 183.62.140.253: 11: Bye Bye [preauth]"
+    },
+    {
+      "id": "ea421c10-f9ff-5bd8-85d9-3dee92411a8b",
+      "timestamp": "2026-12-10T11:01:15+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP>  user=root",
+      "message": "Dec 10 11:01:15 LabSZ sshd[25309]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=183.62.140.253  user=root"
+    },
+    {
+      "id": "10ef9a5a-1c40-591c-9c85-8259957fc25b",
+      "timestamp": "2026-12-10T11:01:16+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for root from <IP> port <PORT> ssh2",
+      "message": "Dec 10 11:01:16 LabSZ sshd[25309]: Failed password for root from 183.62.140.253 port 54395 ssh2"
+    },
+    {
+      "id": "01032156-214f-5278-96d2-ba06408dcb30",
+      "timestamp": "2026-12-10T11:01:16+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Received disconnect from <IP>: 11: Bye Bye [preauth]",
+      "message": "Dec 10 11:01:16 LabSZ sshd[25309]: Received disconnect from 183.62.140.253: 11: Bye Bye [preauth]"
+    },
+    {
+      "id": "21b18af0-d352-5bae-930c-26fd507ad223",
+      "timestamp": "2026-12-10T11:01:16+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP>  user=root",
+      "message": "Dec 10 11:01:16 LabSZ sshd[25311]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=183.62.140.253  user=root"
+    },
+    {
+      "id": "67a2f064-8105-5cb1-88a3-03aa5601476d",
+      "timestamp": "2026-12-10T11:01:18+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for root from <IP> port <PORT> ssh2",
+      "message": "Dec 10 11:01:18 LabSZ sshd[25311]: Failed password for root from 183.62.140.253 port 54754 ssh2"
+    },
+    {
+      "id": "280d40a4-3ef8-5ba0-af0b-fd27f5fbb9bc",
+      "timestamp": "2026-12-10T11:01:18+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Received disconnect from <IP>: 11: Bye Bye [preauth]",
+      "message": "Dec 10 11:01:18 LabSZ sshd[25311]: Received disconnect from 183.62.140.253: 11: Bye Bye [preauth]"
+    },
+    {
+      "id": "4bd81622-eee1-5292-9a34-0512a085c854",
+      "timestamp": "2026-12-10T11:01:18+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP>  user=root",
+      "message": "Dec 10 11:01:18 LabSZ sshd[25313]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=183.62.140.253  user=root"
+    },
+    {
+      "id": "2d4de754-18bd-5846-b378-10e9a794c004",
+      "timestamp": "2026-12-10T11:01:20+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for root from <IP> port <PORT> ssh2",
+      "message": "Dec 10 11:01:20 LabSZ sshd[25313]: Failed password for root from 183.62.140.253 port 55072 ssh2"
+    },
+    {
+      "id": "286c20d5-225e-5859-9a93-394d9e3e3d10",
+      "timestamp": "2026-12-10T11:01:20+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Received disconnect from <IP>: 11: Bye Bye [preauth]",
+      "message": "Dec 10 11:01:20 LabSZ sshd[25313]: Received disconnect from 183.62.140.253: 11: Bye Bye [preauth]"
+    },
+    {
+      "id": "0d270327-8765-5a51-96cd-581a653a5361",
+      "timestamp": "2026-12-10T11:01:20+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP>  user=root",
+      "message": "Dec 10 11:01:20 LabSZ sshd[25315]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=183.62.140.253  user=root"
+    },
+    {
+      "id": "032a8e8e-20af-5516-a314-8f3901e87d82",
+      "timestamp": "2026-12-10T11:01:22+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for root from <IP> port <PORT> ssh2",
+      "message": "Dec 10 11:01:22 LabSZ sshd[25315]: Failed password for root from 183.62.140.253 port 55368 ssh2"
+    },
+    {
+      "id": "9724601c-4e35-5c56-8269-2f8ff7c6770f",
+      "timestamp": "2026-12-10T11:01:22+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "INFO",
+      "format": "syslog",
+      "event_template": "Received disconnect from <IP>: 11: Bye Bye [preauth]",
+      "message": "Dec 10 11:01:22 LabSZ sshd[25315]: Received disconnect from 183.62.140.253: 11: Bye Bye [preauth]"
+    }
+  ]
+}

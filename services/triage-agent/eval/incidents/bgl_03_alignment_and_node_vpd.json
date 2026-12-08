@@ -1,0 +1,164 @@
+{
+  "incident_id": "bgl_03_alignment_and_node_vpd",
+  "category": "bgl_hardware",
+  "source": "data/loghub/BGL_2k.log",
+  "source_lines": "522-535",
+  "description": "14 real BGL lines (522-535) showing Ido chip status change, missing node card VPD assembly info, and double-hummer alignment exceptions.",
+  "incident": {
+    "id": "631f61e9-527a-5c46-a5cd-5d76ff8b091b",
+    "title": "Blue Gene alignment exception and VPD check window",
+    "severity": "medium",
+    "detected_at": "2005-07-01T23:56:25+00:00",
+    "anomaly_score": 0.69,
+    "service_name": "ras-kernel",
+    "cited_log_ids": [
+      "fe35f725-7262-5a06-be2b-e4ad28a094cc",
+      "2330d68c-f6e8-5d61-ac74-677efa4a0bc1",
+      "3f9e9dfe-e2c7-583d-8f02-0aa271dec77b",
+      "c073bac5-0383-5473-a9c1-297b7ddb4e43",
+      "b0e3c6a1-32e3-55a5-82c3-738de696a390"
+    ]
+  },
+  "logs": [
+    {
+      "id": "fe35f725-7262-5a06-be2b-e4ad28a094cc",
+      "timestamp": "2005-07-01T15:25:20+00:00",
+      "service_name": "null-discovery",
+      "hostname": "UNKNOWN_LOCATION",
+      "level": "INFO",
+      "format": "bgl",
+      "event_template": "Ido chip status changed: FF:F2:9F:<NUM>:E2:<NUM>:<NUM>:0D:<NUM>:E9:1D:DC ip=<NUM>.<NUM>.<NUM>.<NUM> v=<NUM> t=<NUM> status=M Fri Jul <NUM> <NUM>:<NUM>:<NUM> PDT <NUM>",
+      "message": "- 1120231520 2005.07.01 UNKNOWN_LOCATION 2005-07-01-08.25.20.466953 UNKNOWN_LOCATION NULL DISCOVERY INFO Ido chip status changed: FF:F2:9F:16:E2:23:00:0D:60:E9:1D:DC ip=10.0.0.151 v=9 t=4 status=M Fri Jul 01 08:16:53 PDT 2005"
+    },
+    {
+      "id": "2330d68c-f6e8-5d61-ac74-677efa4a0bc1",
+      "timestamp": "2005-07-01T18:05:31+00:00",
+      "service_name": "null-discovery",
+      "hostname": "R37-M1-N4",
+      "level": "SEVERE",
+      "format": "bgl",
+      "event_template": "Can not get assembly information for node card",
+      "message": "- 1120241131 2005.07.01 R37-M1-N4 2005-07-01-11.05.31.120732 R37-M1-N4 NULL DISCOVERY SEVERE Can not get assembly information for node card"
+    },
+    {
+      "id": "3f9e9dfe-e2c7-583d-8f02-0aa271dec77b",
+      "timestamp": "2005-07-01T23:15:10+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R33-M1-N2-C:J17-U11",
+      "level": "INFO",
+      "format": "bgl",
+      "event_template": "<NUM> double-hummer alignment exceptions",
+      "message": "- 1120259710 2005.07.01 R33-M1-N2-C:J17-U11 2005-07-01-16.15.10.056728 R33-M1-N2-C:J17-U11 RAS KERNEL INFO 1146800 double-hummer alignment exceptions"
+    },
+    {
+      "id": "c073bac5-0383-5473-a9c1-297b7ddb4e43",
+      "timestamp": "2005-07-01T23:16:02+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R37-M0-NE-C:J10-U01",
+      "level": "INFO",
+      "format": "bgl",
+      "event_template": "<NUM> double-hummer alignment exceptions",
+      "message": "- 1120259762 2005.07.01 R37-M0-NE-C:J10-U01 2005-07-01-16.16.02.658866 R37-M0-NE-C:J10-U01 RAS KERNEL INFO 1146800 double-hummer alignment exceptions"
+    },
+    {
+      "id": "b0e3c6a1-32e3-55a5-82c3-738de696a390",
+      "timestamp": "2005-07-01T23:17:51+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R33-M0-N6-C:J07-U01",
+      "level": "INFO",
+      "format": "bgl",
+      "event_template": "<NUM> double-hummer alignment exceptions",
+      "message": "- 1120259871 2005.07.01 R33-M0-N6-C:J07-U01 2005-07-01-16.17.51.960797 R33-M0-N6-C:J07-U01 RAS KERNEL INFO 1146800 double-hummer alignment exceptions"
+    },
+    {
+      "id": "1bb224f1-ef06-51b3-878a-d38affa1a976",
+      "timestamp": "2005-07-01T23:18:08+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R25-M0-N7-C:J11-U01",
+      "level": "INFO",
+      "format": "bgl",
+      "event_template": "<NUM> double-hummer alignment exceptions",
+      "message": "- 1120259888 2005.07.01 R25-M0-N7-C:J11-U01 2005-07-01-16.18.08.272925 R25-M0-N7-C:J11-U01 RAS KERNEL INFO 1146800 double-hummer alignment exceptions"
+    },
+    {
+      "id": "cb314436-16e5-53d4-bffc-0abc7acc26b7",
+      "timestamp": "2005-07-01T23:19:01+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R25-M1-N2-C:J08-U01",
+      "level": "INFO",
+      "format": "bgl",
+      "event_template": "<NUM> double-hummer alignment exceptions",
+      "message": "- 1120259941 2005.07.01 R25-M1-N2-C:J08-U01 2005-07-01-16.19.01.600033 R25-M1-N2-C:J08-U01 RAS KERNEL INFO 1146800 double-hummer alignment exceptions"
+    },
+    {
+      "id": "9bd2c9a4-1e90-54c1-9475-fcbfdfa55533",
+      "timestamp": "2005-07-01T23:21:05+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R27-M1-N8-C:J17-U01",
+      "level": "INFO",
+      "format": "bgl",
+      "event_template": "<NUM> double-hummer alignment exceptions",
+      "message": "- 1120260065 2005.07.01 R27-M1-N8-C:J17-U01 2005-07-01-16.21.05.938269 R27-M1-N8-C:J17-U01 RAS KERNEL INFO 1146800 double-hummer alignment exceptions"
+    },
+    {
+      "id": "3d5610c2-6e26-52ce-b1ac-10d84d12d51e",
+      "timestamp": "2005-07-01T23:21:38+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R33-M0-N8-C:J07-U01",
+      "level": "INFO",
+      "format": "bgl",
+      "event_template": "<NUM> double-hummer alignment exceptions",
+      "message": "- 1120260098 2005.07.01 R33-M0-N8-C:J07-U01 2005-07-01-16.21.38.233353 R33-M0-N8-C:J07-U01 RAS KERNEL INFO 1146800 double-hummer alignment exceptions"
+    },
+    {
+      "id": "489a6d0e-b9ff-587a-879a-fcc1c60a2855",
+      "timestamp": "2005-07-01T23:34:30+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R20-M0-N5-C:J15-U01",
+      "level": "INFO",
+      "format": "bgl",
+      "event_template": "<NUM> double-hummer alignment exceptions",
+      "message": "- 1120260870 2005.07.01 R20-M0-N5-C:J15-U01 2005-07-01-16.34.30.861885 R20-M0-N5-C:J15-U01 RAS KERNEL INFO 1146800 double-hummer alignment exceptions"
+    },
+    {
+      "id": "f640153d-b755-50cc-8aa4-0d7f510841b0",
+      "timestamp": "2005-07-01T23:36:16+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R30-M1-NE-C:J02-U01",
+      "level": "INFO",
+      "format": "bgl",
+      "event_template": "<NUM> double-hummer alignment exceptions",
+      "message": "- 1120260976 2005.07.01 R30-M1-NE-C:J02-U01 2005-07-01-16.36.16.829568 R30-M1-NE-C:J02-U01 RAS KERNEL INFO 1146800 double-hummer alignment exceptions"
+    },
+    {
+      "id": "0b5fdc46-faa7-572e-836e-6df80e164e27",
+      "timestamp": "2005-07-01T23:37:14+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R23-M0-N1-C:J02-U11",
+      "level": "INFO",
+      "format": "bgl",
+      "event_template": "<NUM> double-hummer alignment exceptions",
+      "message": "- 1120261034 2005.07.01 R23-M0-N1-C:J02-U11 2005-07-01-16.37.14.984043 R23-M0-N1-C:J02-U11 RAS KERNEL INFO 1146800 double-hummer alignment exceptions"
+    },
+    {
+      "id": "79aa9bdb-eb49-50e7-a9e9-efe279598475",
+      "timestamp": "2005-07-01T23:54:59+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R24-M1-NB-C:J14-U11",
+      "level": "INFO",
+      "format": "bgl",
+      "event_template": "<NUM> double-hummer alignment exceptions",
+      "message": "- 1120262099 2005.07.01 R24-M1-NB-C:J14-U11 2005-07-01-16.54.59.334330 R24-M1-NB-C:J14-U11 RAS KERNEL INFO 1146800 double-hummer alignment exceptions"
+    },
+    {
+      "id": "92bcbd43-0436-5e28-b1e3-05b8c18213f6",
+      "timestamp": "2005-07-01T23:56:25+00:00",
+      "service_name": "ras-kernel",
+      "hostname": "R35-M1-N7-C:J04-U01",
+      "level": "INFO",
+      "format": "bgl",
+      "event_template": "<NUM> double-hummer alignment exceptions",
+      "message": "- 1120262185 2005.07.01 R35-M1-N7-C:J04-U01 2005-07-01-16.56.25.711911 R35-M1-N7-C:J04-U01 RAS KERNEL INFO 1146800 double-hummer alignment exceptions"
+    }
+  ]
+}

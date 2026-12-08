@@ -1,0 +1,84 @@
+{
+  "incident_id": "openssh_03_root_max_retries",
+  "category": "openssh",
+  "source": "data/loghub/OpenSSH_2k.log",
+  "source_lines": "28-33",
+  "description": "6 real OpenSSH lines (lines 28-33) from 5.36.59.76 with repeated root password failures ending in Too many authentication failures.",
+  "incident": {
+    "id": "1e9d7100-48c9-5012-bfcf-17287ae29387",
+    "title": "Anomalous SSH disconnect sequence on LabSZ (window 03)",
+    "severity": "medium",
+    "detected_at": "2026-12-10T07:13:56+00:00",
+    "anomaly_score": 0.76,
+    "service_name": "sshd",
+    "cited_log_ids": [
+      "fe720a4b-6bb3-54d9-86fa-d970866f59b5",
+      "4be107ee-fc75-5925-a402-ea19f8e96408",
+      "e310e456-3f41-5fdb-b394-b406c1a125ac",
+      "c8ac2d01-7849-5f84-b1a1-1e992b75adf7",
+      "734f8305-0800-5c31-ac3f-6ea2b620f1b4"
+    ]
+  },
+  "logs": [
+    {
+      "id": "fe720a4b-6bb3-54d9-86fa-d970866f59b5",
+      "timestamp": "2026-12-10T07:13:31+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP>.dynamic-dsl-ip.omantel.net.om  user=root",
+      "message": "Dec 10 07:13:31 LabSZ sshd[24227]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=5.36.59.76.dynamic-dsl-ip.omantel.net.om  user=root"
+    },
+    {
+      "id": "4be107ee-fc75-5925-a402-ea19f8e96408",
+      "timestamp": "2026-12-10T07:13:43+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Failed password for root from <IP> port <PORT> ssh2",
+      "message": "Dec 10 07:13:43 LabSZ sshd[24227]: Failed password for root from 5.36.59.76 port 42393 ssh2"
+    },
+    {
+      "id": "e310e456-3f41-5fdb-b394-b406c1a125ac",
+      "timestamp": "2026-12-10T07:13:56+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "message repeated 5 times: [ Failed password for root from <IP> port <PORT> ssh2]",
+      "message": "Dec 10 07:13:56 LabSZ sshd[24227]: message repeated 5 times: [ Failed password for root from 5.36.59.76 port 42393 ssh2]"
+    },
+    {
+      "id": "c8ac2d01-7849-5f84-b1a1-1e992b75adf7",
+      "timestamp": "2026-12-10T07:13:56+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "Disconnecting: Too many authentication failures for root [preauth]",
+      "message": "Dec 10 07:13:56 LabSZ sshd[24227]: Disconnecting: Too many authentication failures for root [preauth]"
+    },
+    {
+      "id": "734f8305-0800-5c31-ac3f-6ea2b620f1b4",
+      "timestamp": "2026-12-10T07:13:56+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "PAM 5 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=<IP>.dynamic-dsl-ip.omantel.net.om  user=root",
+      "message": "Dec 10 07:13:56 LabSZ sshd[24227]: PAM 5 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=5.36.59.76.dynamic-dsl-ip.omantel.net.om  user=root"
+    },
+    {
+      "id": "8b7454b4-a480-5ef4-8aef-447c9e7633d8",
+      "timestamp": "2026-12-10T07:13:56+00:00",
+      "service_name": "sshd",
+      "hostname": "LabSZ",
+      "level": "WARN",
+      "format": "syslog",
+      "event_template": "PAM service(sshd) ignoring max retries; 6 > 3",
+      "message": "Dec 10 07:13:56 LabSZ sshd[24227]: PAM service(sshd) ignoring max retries; 6 > 3"
+    }
+  ]
+}

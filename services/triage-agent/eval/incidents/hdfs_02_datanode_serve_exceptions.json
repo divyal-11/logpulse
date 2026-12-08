@@ -1,0 +1,164 @@
+{
+  "incident_id": "hdfs_02_datanode_serve_exceptions",
+  "category": "hdfs_storage",
+  "source": "data/loghub/HDFS_2k.log",
+  "source_lines": "77-90",
+  "description": "14 real HDFS lines (77-90) containing Served block INFO events mixed with WARN Got exception while serving blk_*.",
+  "incident": {
+    "id": "a68558d5-c867-5592-ada6-ca39166e43d4",
+    "title": "HDFS DataXceiver serve exception window",
+    "severity": "medium",
+    "detected_at": "2008-11-09T22:05:28+00:00",
+    "anomaly_score": 0.67,
+    "service_name": "dfs.DataNode$DataXceiver",
+    "cited_log_ids": [
+      "d462b2b9-94ea-535c-90cc-90a3c4152091",
+      "d210d076-bc91-5a87-89e6-910fb2dda18d",
+      "b057ec4c-055b-5bb1-82cf-17e6bfd99974",
+      "83a6c8f8-9b1e-5fab-9d35-e2bad92d3855",
+      "7c373944-733e-5adc-81f5-efa239cf20e7"
+    ]
+  },
+  "logs": [
+    {
+      "id": "d462b2b9-94ea-535c-90cc-90a3c4152091",
+      "timestamp": "2008-11-09T21:40:09+00:00",
+      "service_name": "dfs.DataNode$DataXceiver",
+      "hostname": "10.250.5.237",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "<IP>:50010 Served block blk_<BLK> to /<IP>",
+      "message": "081109 214009 2594 INFO dfs.DataNode$DataXceiver: 10.250.5.237:50010 Served block blk_3166960787499091856 to /10.251.43.147"
+    },
+    {
+      "id": "d210d076-bc91-5a87-89e6-910fb2dda18d",
+      "timestamp": "2008-11-09T21:40:43+00:00",
+      "service_name": "dfs.DataNode$DataXceiver",
+      "hostname": "10.251.30.85",
+      "level": "WARN",
+      "format": "hdfs",
+      "event_template": "<IP>:50010:Got exception while serving blk_<BLK> to /<IP>:",
+      "message": "081109 214043 2561 WARN dfs.DataNode$DataXceiver: 10.251.30.85:50010:Got exception while serving blk_-2918118818249673980 to /10.251.90.64:"
+    },
+    {
+      "id": "b057ec4c-055b-5bb1-82cf-17e6bfd99974",
+      "timestamp": "2008-11-09T21:44:02+00:00",
+      "service_name": "dfs.DataNode$DataXceiver",
+      "hostname": "10.251.126.255",
+      "level": "WARN",
+      "format": "hdfs",
+      "event_template": "<IP>:50010:Got exception while serving blk_<BLK> to /<IP>:",
+      "message": "081109 214402 2677 WARN dfs.DataNode$DataXceiver: 10.251.126.255:50010:Got exception while serving blk_8376667364205250596 to /10.251.91.159:"
+    },
+    {
+      "id": "83a6c8f8-9b1e-5fab-9d35-e2bad92d3855",
+      "timestamp": "2008-11-09T21:45:24+00:00",
+      "service_name": "dfs.DataNode$DataXceiver",
+      "hostname": "10.251.71.68",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "<IP>:50010 Served block blk_<BLK> to /<IP>",
+      "message": "081109 214524 2633 INFO dfs.DataNode$DataXceiver: 10.251.71.68:50010 Served block blk_-2794533871450434534 to /10.251.199.150"
+    },
+    {
+      "id": "7c373944-733e-5adc-81f5-efa239cf20e7",
+      "timestamp": "2008-11-09T21:45:29+00:00",
+      "service_name": "dfs.DataNode$DataXceiver",
+      "hostname": "10.251.123.132",
+      "level": "WARN",
+      "format": "hdfs",
+      "event_template": "<IP>:50010:Got exception while serving blk_<BLK> to /<IP>:",
+      "message": "081109 214529 2747 WARN dfs.DataNode$DataXceiver: 10.251.123.132:50010:Got exception while serving blk_3763728533434719668 to /10.251.38.214:"
+    },
+    {
+      "id": "ba4a571f-ecb5-5593-9eb9-35cbc3c60ef8",
+      "timestamp": "2008-11-09T21:49:10+00:00",
+      "service_name": "dfs.DataNode$DataXceiver",
+      "hostname": "10.250.13.188",
+      "level": "WARN",
+      "format": "hdfs",
+      "event_template": "<IP>:50010:Got exception while serving blk_<BLK> to /<IP>:",
+      "message": "081109 214910 2848 WARN dfs.DataNode$DataXceiver: 10.250.13.188:50010:Got exception while serving blk_6241141267506413726 to /10.251.194.245:"
+    },
+    {
+      "id": "3d778f46-083f-5c85-aa68-7aa1dcd3516b",
+      "timestamp": "2008-11-09T21:49:19+00:00",
+      "service_name": "dfs.DataNode$DataXceiver",
+      "hostname": "10.251.214.32",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "<IP>:50010 Served block blk_<BLK> to /<IP>",
+      "message": "081109 214919 2899 INFO dfs.DataNode$DataXceiver: 10.251.214.32:50010 Served block blk_-6520030462660619051 to /10.251.215.70"
+    },
+    {
+      "id": "60f0dce0-e267-542d-9aef-44e49895a759",
+      "timestamp": "2008-11-09T21:51:36+00:00",
+      "service_name": "dfs.DataNode$DataXceiver",
+      "hostname": "10.251.199.19",
+      "level": "WARN",
+      "format": "hdfs",
+      "event_template": "<IP>:50010:Got exception while serving blk_<BLK> to /<IP>:",
+      "message": "081109 215136 2868 WARN dfs.DataNode$DataXceiver: 10.251.199.19:50010:Got exception while serving blk_8466246428293623262 to /10.251.106.37:"
+    },
+    {
+      "id": "34b9e7eb-c087-5cb7-80d8-9f9d3a158c0a",
+      "timestamp": "2008-11-09T21:52:59+00:00",
+      "service_name": "dfs.DataNode$DataXceiver",
+      "hostname": "10.250.9.207",
+      "level": "WARN",
+      "format": "hdfs",
+      "event_template": "<IP>:50010:Got exception while serving blk_<BLK> to /<IP>:",
+      "message": "081109 215259 2934 WARN dfs.DataNode$DataXceiver: 10.250.9.207:50010:Got exception while serving blk_-3140754468249228022 to /10.250.9.207:"
+    },
+    {
+      "id": "61676eeb-324f-578c-9175-7df40372a8ac",
+      "timestamp": "2008-11-09T21:57:02+00:00",
+      "service_name": "dfs.DataNode$DataXceiver",
+      "hostname": "10.251.202.134",
+      "level": "WARN",
+      "format": "hdfs",
+      "event_template": "<IP>:50010:Got exception while serving blk_<BLK> to /<IP>:",
+      "message": "081109 215702 3022 WARN dfs.DataNode$DataXceiver: 10.251.202.134:50010:Got exception while serving blk_3441699978641526775 to /10.251.126.5:"
+    },
+    {
+      "id": "70145074-3d82-5f95-8809-6f8de85f444d",
+      "timestamp": "2008-11-09T21:57:34+00:00",
+      "service_name": "dfs.DataNode$DataXceiver",
+      "hostname": "10.250.6.214",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "<IP>:50010 Served block blk_<BLK> to /<IP>",
+      "message": "081109 215734 3055 INFO dfs.DataNode$DataXceiver: 10.250.6.214:50010 Served block blk_5739119717322549945 to /10.251.43.115"
+    },
+    {
+      "id": "3759b7e5-c702-5dc2-b51f-4e0e4cdda01e",
+      "timestamp": "2008-11-09T22:00:32+00:00",
+      "service_name": "dfs.DataNode$DataXceiver",
+      "hostname": "10.250.14.196",
+      "level": "WARN",
+      "format": "hdfs",
+      "event_template": "<IP>:50010:Got exception while serving blk_<BLK> to /<IP>:",
+      "message": "081109 220032 3137 WARN dfs.DataNode$DataXceiver: 10.250.14.196:50010:Got exception while serving blk_-305633040016166849 to /10.251.38.53:"
+    },
+    {
+      "id": "d23509a9-e0df-5087-bcbe-d83001e0f85c",
+      "timestamp": "2008-11-09T22:04:03+00:00",
+      "service_name": "dfs.DataNode$DataXceiver",
+      "hostname": "10.251.107.227",
+      "level": "WARN",
+      "format": "hdfs",
+      "event_template": "<IP>:50010:Got exception while serving blk_<BLK> to /<IP>:",
+      "message": "081109 220403 3148 WARN dfs.DataNode$DataXceiver: 10.251.107.227:50010:Got exception while serving blk_-6290631608800952376 to /10.251.109.209:"
+    },
+    {
+      "id": "806a725d-3ddc-5743-b483-4a5dc65d5896",
+      "timestamp": "2008-11-09T22:05:28+00:00",
+      "service_name": "dfs.DataNode$DataXceiver",
+      "hostname": "10.251.203.166",
+      "level": "INFO",
+      "format": "hdfs",
+      "event_template": "<IP>:50010 Served block blk_<BLK> to /<IP>",
+      "message": "081109 220528 3174 INFO dfs.DataNode$DataXceiver: 10.251.203.166:50010 Served block blk_8787656642683881295 to /10.251.107.98"
+    }
+  ]
+}
