@@ -43,7 +43,7 @@ Run with [`scripts/test-step3-archiver.ts`](../scripts/test-step3-archiver.ts), 
 | **Redis `SIGKILL` & AOF restart** | `500` logs ingested -> wait `1.5s` (`appendfsync everysec`) -> `docker kill -s KILL logpulse-redis` -> `docker start` | `xlenBeforeSigkill=500` -> `xlenAfterRestart=500` | `pending=0`, `lag=0` | Postgres=`500`, MinIO=`500` | **`500 / 500`** | **`0 / 0`** |
 | **Redis out of memory (`MULTI/EXEC`)** | `CONFIG SET maxmemory 1374928` (`used_memory + 32 KiB`), send `400`-log batch, then raise `maxmemory` and retry | `503 Retry-After: 5`, `xlenBefore=0`, `xlenAfterRejected=0` | `pending=0`, `lag=0` | `retryStatus=202`, `xlenAfterRetry=400`, Postgres=`400` | `n/a` (parser test) | **`0 / 0`** |
 
-* Every entry in all three `1,000`-log runs appeared in **exactly one** archived chunk (`0` missing, `0` duplicated).
+* Every entry in all three `1,000`-log runs appeared in **exactly one** archived chunk (`0` missing, `0` duplicated); at ~10:1 gzip compression (`346.8 KB` raw -> `32–36 KB`), capping uncompressed chunks at `1 MiB` produces small `~100 KB` objects in MinIO.
 * Redis `appendfsync everysec` recovers process `SIGKILL` cleanly (`500/500`), leaving up to a `~1 s` flush window on sudden OS/power loss.
 * Sample archived object key verified: `2026/12/07/18/1796668326558-0_1796668326560-30.jsonl.gz`.
 
