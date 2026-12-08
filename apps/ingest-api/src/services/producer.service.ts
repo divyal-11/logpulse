@@ -5,13 +5,13 @@ import type { IngestPayload } from '@logpulse/schema';
 
 export async function produceBatch(payload: IngestPayload) {
   const start = performance.now();
-  const pipeline = redis.pipeline();
+  const tx = redis.multi();
   const receivedAt = new Date().toISOString();
 
   for (const rawLog of payload.raw_logs) {
-    // Do NOT pass XADD MAXLEN here: stream retention is governed exclusively by watermark-safe
-    // XTRIM MINID ~ in archiver-janitor once both group:parsers and group:archiver have consumed entries.
-    pipeline.xadd(
+    // Use MULTI/EXEC so batch ingestion is all-or-nothing on Redis queue/OOM failures;
+    // stream retention is handled separately by watermark-safe XTRIM MINID ~ in archiver.
+    tx.xadd(
       config.streamKey,
       '*',
       'id', randomUUID(),
@@ -23,12 +23,13 @@ export async function produceBatch(payload: IngestPayload) {
     );
   }
 
-  const results = await pipeline.exec();
-  if (results) {
-    for (const [err] of results) {
-      if (err) {
-        throw err;
-      }
+  const results = await tx.exec();
+  if (!results) {
+    throw new Error('EXECABORT: Redis MULTI transaction returned null');
+  }
+  for (const [err] of results) {
+    if (err) {
+      throw err;
     }
   }
 

@@ -28,6 +28,7 @@
     "test:phase3:latency": "tsx scripts/test-step2-latency.ts",
     "test:phase3:archiver": "tsx scripts/test-step3-archiver.ts",
     "test:phase3:redis": "tsx scripts/test-redis-restart.ts",
+    "test:phase3:oom": "tsx scripts/test-redis-oom-atomic.ts",
     "test:phase4:anomaly": "tsx scripts/test-phase4-anomaly.ts",
     "test:phase5:triage": "tsx scripts/test-phase5-triage.ts",
     "demo:seed": "tsx scripts/seed-demo.ts",

@@ -181,4 +181,17 @@ describe('Ingest API Backpressure & Backlog Cache', () => {
     expect(res.headers.get('retry-after')).toBe(String(config.backpressureRetryAfterSeconds));
     expect((res.body as { error: string }).error).toContain('stream buffer rejected write');
   });
+
+  it('responds 503 with Retry-After on Redis EXECABORT without exposing 500', async () => {
+    mockXinfo.mockResolvedValue([['name', config.consumerGroup, 'pending', 10, 'lag', 20]]);
+    mockProduceBatch.mockRejectedValueOnce(
+      new Error('EXECABORT Transaction discarded because of previous errors.')
+    );
+
+    const res = await postIngest();
+
+    expect(res.status).toBe(503);
+    expect(res.headers.get('retry-after')).toBe(String(config.backpressureRetryAfterSeconds));
+    expect((res.body as { error: string }).error).toContain('stream buffer rejected write');
+  });
 });

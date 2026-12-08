@@ -6,7 +6,7 @@ import { produceBatch } from '../services/producer.service.js';
 
 function isTransientRedisWriteError(err: unknown): boolean {
   const msg = (err as Error)?.message ?? '';
-  return /\bOOM\b|maxmemory|READONLY|ECONNREFUSED|ETIMEDOUT|ECONNRESET|Connection is closed/i.test(msg);
+  return /\bOOM\b|EXECABORT|maxmemory|READONLY|ECONNREFUSED|ETIMEDOUT|ECONNRESET|Connection is closed/i.test(msg);
 }
 
 export async function handleIngest(req: Request, res: Response) {
