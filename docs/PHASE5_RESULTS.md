@@ -13,6 +13,7 @@ Measured on **2026-12-07** in containerized Docker Compose (`logpulse-triage-age
 * **LangGraph Stateful Workflow with HITL Breakpoint ([`graph.py`](../services/triage-agent/src/graph.py)):**
   * Compiles a `StateGraph` with `MemorySaver` and `interrupt_before=["finalize_decision"]`:
     `gather_evidence` -> `analyze_patterns` -> `correlate_mitre` -> `stage_for_review` *(pauses at `AWAITING_APPROVAL`)* -> `finalize_decision` *(resumes on human `APPROVE`/`DISMISS`)*.
+  * **Restart Persistence Behavior (`MemorySaver` caveat & Postgres fallback):** LangGraph's `MemorySaver` stores thread state in process RAM and is **not durable across container restarts**. To avoid stranding incidents staged at `AWAITING_APPROVAL` after a restart, `submit_review` inspects `graph.get_state(config)` first; when `finalize_decision` is absent from in-memory `MemorySaver` state, it **falls back to PostgreSQL**: calls `repo.fetch_by_id(incident_id)`, appends the analyst note directly to the stored `root_cause_summary`, and calls `repo.finalize_decision(...)` to persist `APPROVED` or `DISMISSED` in `incident_reports` without replaying graph nodes.
 * **TF-IDF MITRE RAG, Optional LLM Synthesis & Grounding Guard ([`mitre.py`](../services/triage-agent/src/mitre.py), [`llm_reasoner.py`](../services/triage-agent/src/llm_reasoner.py)):**
   * Retrieves top-3 MITRE ATT&CK profiles across an 8-technique KB via TF-IDF cosine similarity + indicator matching (`T1003`, `T1110`, `T1048`, `T1068`, `T1499`, `T1059`, `T1078`, `T1071`).
   * Assigns evidence-backed confidence (`HIGH` / `MEDIUM` / `LOW`), abstains cleanly (`UNMAPPED - Insufficient Evidence`) on empty evidence, benign/test qualifiers (`test harness`, `dry-run`, `pen-test`), high baseline template prevalence, or conflicting techniques, and sanitizes prompt-injection payloads inside untrusted log strings.
@@ -32,10 +33,10 @@ Run inside `logpulse-triage-agent` via `docker compose run --rm --no-deps triage
   5. `test_mitre_abstains_on_empty_or_weak_unmatched_evidence`: Verified `evidence_count=0` and sparse unmatched logs return `abstained=True`, `confidence="LOW"`, and `UNMAPPED - Insufficient Evidence`.
   6. `test_langgraph_abstention_on_missing_evidence_preserves_uncertainty`: Verified full `TriageWorkflow` preserves uncertainty (`[ABSTAINED | Confidence: LOW]`) on empty SQL retrieval.
   7. `test_agent_abstains_on_ambiguous_benign_context_and_resists_prompt_injection`: Verified benign/test qualifiers, high baseline prevalence suppression, prompt-injection sanitization while keeping `AWAITING_APPROVAL`, and `verify_llm_triage_grounding` rejection of fabricated UUIDs.
-* **Curated & Adversarial Agent Benchmark (`eval_agent.py`, `0.92 ms`):**
-  * **True attack scenarios (`6/6`):** `mitreTop1Accuracy = 1.000` (`T1003`, `T1110`, `T1048`, `T1068`, `T1499`, `T1059`).
-  * **Empty & ambiguous/misleading scenarios (`8/8`):** `abstentionAccuracy = 1.000`, `falseHighConfidenceOnAmbiguous = 0`.
-  * **Adversarial checks:** `promptInjectionSanitized = true`, `hallucinatedCitationRejected = true`.
+* **Regression Tests Written Alongside Technique List (`eval_agent.py`, `0.92 ms` offline deterministic path):**
+  * **Attack regression cases (`6/6`):** Matched crafted `T1003`, `T1110`, `T1048`, `T1068`, `T1499`, and `T1059` templates authored alongside `MITRE_KB` (regression check for keyword/TF-IDF wiring, not independent external generalization).
+  * **Empty & ambiguous/misleading regression cases (`8/8`):** Abstained (`UNMAPPED - Insufficient Evidence`, `LOW`) on all 8 empty, benign-qualified (`test harness`, `dry-run`, `pen-test`), high-baseline, and sparse conflicting cases (`0` false `HIGH`-confidence attributions).
+  * **Adversarial checks:** `promptInjectionSanitized = true`, `hallucinatedCitationRejected = true` (offline unit guard verification).
 
 ---
 

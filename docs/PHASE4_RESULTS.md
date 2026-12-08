@@ -23,7 +23,7 @@ Measured on **2026-12-07** in containerized Docker Compose (`logpulse-anomaly-de
 
 ---
 
-## 2. Unit & Multi-Scenario Evaluation (`pytest`)
+## 2. Unit & Multi-Scenario Sanity Tests (`pytest`)
 
 Run inside `logpulse-anomaly-detector` via `docker compose run --rm --no-deps anomaly-detector pytest -v -s` ([`test_detector.py`](../services/anomaly-detector/tests/test_detector.py)):
 
@@ -31,8 +31,8 @@ Run inside `logpulse-anomaly-detector` via `docker compose run --rm --no-deps an
   1. `test_drain3_template_masking`: Verified HDFS messages with distinct block IDs and IP:ports collapse into identical cluster key and `<BLK>` / `<IP>` template.
   2. `test_normal_vs_silent_zero_error_anomaly`: Trained `12` normal `INFO` windows, saved/reloaded via `joblib`, verified normal sequence (`is_anomaly=False`) vs silent zero-`ERROR` `60`-log probe loop (`error_fatal_ratio=0.0`, `is_anomaly=True`).
   3. `test_fastapi_train_score_and_health`: Verified `GET /health` (`model_loaded: False -> True`), `POST /train`, and `POST /score` separation.
-  4. `test_precision_recall_across_normal_and_mixed_anomalies`: Evaluated `20` normal windows + `15` anomaly windows across **known-template workflow order swaps (`5`)**, **SSH brute-force loops (`5`)**, and **error floods (`5`)**:
-     * **`TP = 15`, `FP = 0`, `FN = 0` -> `precision = 1.000`, `recall = 1.000`, `F1 = 1.000`** on synthetic evaluation traces.
+  4. `test_precision_recall_across_normal_and_mixed_anomalies`: Synthetic **sanity test** across `20` normal windows + `15` crafted anomaly windows (**workflow order swaps (`5`)**, **SSH brute-force loops (`5`)**, and **error floods (`5`)**):
+     * **`TP = 15`, `FP = 0`, `FN = 0`** (`sanity check` on synthetic fixtures, not real-world accuracy).
   5. `test_detector_loop_cursor_keeps_stream_order_lookback`: Verified `compute_contiguous_watermark` returns `(oldest_pending, False)` while entries remain unacknowledged and `(last_delivered, True)` when PEL is empty, and retains a 30 s `ingested_at` safety lookback.
 
 ---
@@ -69,14 +69,15 @@ Downloaded `6,000` real system log lines from [`logpai/loghub`](https://github.c
     | **70/30** (`50` train / `22` eval norm) | **Drain3 + IsolationForest** | `23` | `3` | `19` | `5` | **`0.8846`** | `0.8214` | `0.8519` | **`13.64`** |
     | **70/30** | `error_fatal_ratio > 0` baseline | `28` | `6` | `16` | `0` | `0.8235` | **`1.0000`** | **`0.9032`** | `27.27` |
 
-* **Zero-`ERROR` Behavioral Anomaly Suite (`OpenSSH_2k` Failed-Password / Invalid-User Bursts + Reversed `HDFS` Block Sequences):**
+* **Zero-`ERROR` Behavioral Sanity Test (`OpenSSH_2k` Failed-Password / Invalid-User Bursts + Reversed `HDFS` Block Sequences):**
+  *(Curated behavioral **sanity test**, not a claim of general production accuracy.)*
 
     | Detector | TP | FP | TN | FN | Precision | Recall | F1 |
     | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
     | **Drain3 + IsolationForest** | `10` | `0` | `5` | `0` | **`1.0000`** | **`1.0000`** | **`1.0000`** |
     | **Simple `error_fatal_ratio > 0` baseline** | `0` | `0` | `5` | `10` | `0.0000` | `0.0000` | `0.0000` |
 
-    * *Interpretation:* On labeled `BGL_2k.log` (where human-labeled alerts emit `ERROR`/`FATAL` levels), the keyword baseline achieves higher `F1` (`0.8615–0.9032` vs `0.8070–0.8519`) due to `1.0` recall, while `Drain3 + IsolationForest` achieves higher precision (`0.7931–0.8846` vs `0.7568–0.8235`) and lower false-alarm rates across every split (`13.64–20.69` vs `25.00–27.59` FPs per 100 normal windows). On zero-`ERROR` behavioral/sequence anomalies (`OpenSSH_2k` + `HDFS` order swaps), the keyword baseline misses `100%` of incidents (`Recall = 0.000`) where `Drain3 + IsolationForest` scores `1.000`.
+    * *Interpretation:* On `BGL_2k.log` (`28` anomalous windows), **the simple `error_fatal_ratio > 0` keyword baseline achieves higher `F1` across all three splits (`0.8615–0.9032` vs `0.8070–0.8519`)** because labeled BGL failures emit `ERROR`/`FATAL` levels (`1.0` recall). The `Drain3 + IsolationForest` model's advantage on `BGL_2k` is **higher precision (`0.7931–0.8846` vs `0.7568–0.8235`) and fewer false positives per 100 normal windows (`13.64–20.69` vs `25.00–27.59`) at lower recall (`0.8214`)**. Note that scoring thresholds in `model.py` (`error_fatal_ratio >= 0.15`, `known_order_swap`, `single_host_burst`) were **tuned on this same `BGL_2k` sample**. The zero-`ERROR` sanity test confirms the structural/sequence path triggers on silent anomalies (`10/10`) where `ERROR/FATAL` rules miss `100%` (`0/10`).
 * **Live 6,000-Log Pipeline Replay (`pnpm replay:loghub`, [`replay-loghub.ts`](../scripts/replay-loghub.ts)):**
   * Replayed all **`6,000` real LogHub entries** (`2,000` HDFS, `2,000` OpenSSH, `2,000` BGL) through `ingest-api -> Redis -> parser-workers -> logs_normalized`:
     * Stored **`6,000 / 6,000`** rows (`2,000 HDFS`, `2,000 RFC5424_SYSLOG`, `2,000 CUSTOM_TEXT`), **`0` dead-lettered**.
