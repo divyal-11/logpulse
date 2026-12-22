@@ -3,7 +3,7 @@ import type { LogParser, ParseResult } from './types.js';
 
 // Matches RFC 5424: <PRI>VERSION TIMESTAMP HOSTNAME APP PROCID MSGID STRUCTURED-DATA MSG
 const RFC5424_REGEX =
-  /^<(?<pri>\d+)>(?:(?<ver>\d+)\s+)?(?<time>[^\s]+)\s+(?<host>[^\s]+)\s+(?<app>[^\s]+)\s+(?<pid>[^\s]+)\s+(?<mid>[^\s]+)(?:\s+(?<sd>\[.*?\]|-))?\s*(?<msg>.*)$/;
+  /^<(\d+)>(?:\d+\s+)?([^\s]+)\s+([^\s]+)\s+([^\s]+)\s+([^\s]+)\s+([^\s]+)(?:\s+(\[.*?\]|-))?\s*(.*)$/;
 
 // Matches RFC 3164 BSD Syslog (e.g. LogHub OpenSSH): "Dec 10 06:55:46 LabSZ sshd[24200]: message"
 const RFC3164_REGEX =
@@ -21,8 +21,8 @@ export const parseSyslog: LogParser = (raw: string, fallbackTimestampMs: number)
   try {
     const trimmed = raw.trim();
     const match5424 = trimmed.match(RFC5424_REGEX);
-    if (match5424?.groups) {
-      const { pri, host, app, pid, mid, time, sd, msg } = match5424.groups;
+    if (match5424) {
+      const [, pri, time, host, app, pid, mid, sd, msg] = match5424;
       const severity = Number(pri) % 8;
       const level: LogLevel =
         severity <= 2 ? 'FATAL' : severity === 3 ? 'ERROR' : severity === 4 ? 'WARN' : severity <= 6 ? 'INFO' : 'DEBUG';
