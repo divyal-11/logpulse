@@ -28,7 +28,7 @@ export const parseSyslog: LogParser = (raw: string, fallbackTimestampMs: number)
         severity <= 2 ? 'FATAL' : severity === 3 ? 'ERROR' : severity === 4 ? 'WARN' : severity <= 6 ? 'INFO' : 'DEBUG';
 
       const parsedTime = new Date(time);
-      const timestamp = isNaN(parsedTime.getTime()) ? new Date(fallbackTimestampMs) : parsedTime;
+      const timestamp = Number.isNaN(parsedTime.getTime()) ? new Date(fallbackTimestampMs) : parsedTime;
       const cleanMsg = msg.startsWith('- ') ? msg.slice(2).trim() : msg.trim();
 
       return {
@@ -55,7 +55,7 @@ export const parseSyslog: LogParser = (raw: string, fallbackTimestampMs: number)
       const { mon, day, hms, host, app, pid, msg } = match3164.groups;
       const year = new Date(fallbackTimestampMs).getUTCFullYear();
       const parsedTime = new Date(`${mon} ${day}, ${year} ${hms} UTC`);
-      const timestamp = isNaN(parsedTime.getTime()) ? new Date(fallbackTimestampMs) : parsedTime;
+      const timestamp = Number.isNaN(parsedTime.getTime()) ? new Date(fallbackTimestampMs) : parsedTime;
 
       return {
         success: true,
