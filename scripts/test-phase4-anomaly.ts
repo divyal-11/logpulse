@@ -48,7 +48,7 @@ async function main() {
 
   runCompose('up -d --scale parser-worker=1 parser-worker', {}, true);
   runCompose('up -d anomaly-detector', {
-    ANOMALY_MODEL_PATH: '/tmp/phase4_live_iforest.joblib',
+    ANOMALY_MODEL_PATH: './data/phase4_live_iforest.joblib',
     ANOMALY_POLL_INTERVAL_SECONDS: '1',
     ANOMALY_WINDOW_SECONDS: '10',
     ANOMALY_MIN_WINDOW_LOGS: '5',
