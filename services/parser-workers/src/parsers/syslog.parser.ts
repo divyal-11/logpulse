@@ -7,7 +7,7 @@ const RFC5424_REGEX =
 
 // Matches RFC 3164 BSD Syslog (e.g. LogHub OpenSSH): "Dec 10 06:55:46 LabSZ sshd[24200]: message"
 const RFC3164_REGEX =
-  /^(?<mon>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?<hms>\d{2}:\d{2}:\d{2})\s+(?<host>\S+)\s+(?<app>[^\s\[:]+)(?:\[(?<pid>\d+)\])?:\s*(?<msg>.*)$/;
+  /^(?<mon>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?<hms>\d{2}:\d{2}:\d{2})\s+(?<host>[^\s:]+)\s+(?<app>[^\s\[:]+)(?:\[(?<pid>\d+)\])?:\s*(?<msg>.*)$/;
 
 function inferLevelFromMessage(msg: string): LogLevel {
   const low = msg.toLowerCase();
