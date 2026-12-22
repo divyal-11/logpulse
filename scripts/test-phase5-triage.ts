@@ -1,4 +1,6 @@
 import { execSync } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
 import pg from 'pg';
 import { createTestClients, getPendingTotal, resetClusterState, waitUntil } from './lib/harness.js';
 
@@ -85,9 +87,10 @@ async function main() {
 
   const sandboxAudit = await verifyReadonlyRoleSandbox();
 
+  const anomalyModelPath = path.join(os.tmpdir(), 'phase5_iforest.joblib');
   runCompose('up -d --scale parser-worker=1 parser-worker', {}, true);
   runCompose('up -d anomaly-detector', {
-    ANOMALY_MODEL_PATH: '/tmp/phase5_iforest.joblib',
+    ANOMALY_MODEL_PATH: anomalyModelPath,
     ANOMALY_POLL_INTERVAL_SECONDS: '1',
     ANOMALY_MIN_TRAIN_WINDOWS: '8',
     ANOMALY_CONTAMINATION: '0.02'
