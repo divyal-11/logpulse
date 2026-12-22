@@ -14,7 +14,7 @@ export const parseJsonLog: LogParser = (raw: string, fallbackTimestampMs: number
 
     let timestamp: Date;
     const candidateTs = rawTs || time || date;
-    if (candidateTs && !isNaN(new Date(candidateTs).getTime())) {
+    if (candidateTs && !Number.isNaN(new Date(candidateTs).getTime())) {
       timestamp = new Date(candidateTs);
     } else {
       timestamp = new Date(fallbackTimestampMs);
