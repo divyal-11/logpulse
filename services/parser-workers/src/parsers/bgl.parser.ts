@@ -4,7 +4,7 @@ import type { LogParser, ParseResult } from './types.js';
 // Matches LogHub BlueGene/L (BGL) lines:
 // "- 1117838570 2005.06.03 R02-M1-N0-C:J12-U11 2005-06-03-15.42.50.675872 R02-M1-N0-C:J12-U11 RAS KERNEL INFO instruction cache..."
 const BGL_REGEX =
-  /^(?<label>\S+)\s+(?<epoch>\d{9,12})\s+\d{4}\.\d{2}\.\d{2}\s+(?<node>\S+)\s+\d{4}-\d{2}-\d{2}-\d{2}\.\d{2}\.\d{2}\.\d+\s+\S+\s+(?<subsystem>\S+)\s+(?<component>\S+)\s+(?<level>[A-Z]+)\s+(?<msg>.*)$/;
+  /^(?<label>[^\s]+)\s+(?<epoch>\d{9,12})\s+\d{4}\.\d{2}\.\d{2}\s+(?<node>[^\s]+)\s+\d{4}-\d{2}-\d{2}-\d{2}\.\d{2}\.\d{2}\.\d+\s+\S+\s+(?<subsystem>[^\s]+)\s+(?<component>[^\s]+)\s+(?<level>[A-Z]+)\s+(?<msg>.*)$/;
 
 const LEVEL_MAP: Record<string, LogLevel> = {
   INFO: 'INFO',
