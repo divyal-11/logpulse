@@ -12,8 +12,10 @@ const s3 = new S3Client({
 });
 
 function runCompose(args: string, extraEnv: Record<string, string> = {}, capture = false): string {
+  const env = { ...process.env, ...extraEnv };
+  delete env.PATH;
   return execSync(`docker compose ${args}`, {
-    env: { ...process.env, ...extraEnv },
+    env,
     encoding: 'utf8',
     stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit'
   }) ?? '';
