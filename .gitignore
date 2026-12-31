@@ -4,6 +4,8 @@ CLAUDE_PROJECT_CONTEXT.md
 LOGPULSE_EXPLAINED_FOR_HUMANS.md
 *.log
 logs/
+# Keep the Next.js logs endpoint in source control.
+!apps/web/src/app/api/logs/
 
 # Dependencies
 node_modules/
